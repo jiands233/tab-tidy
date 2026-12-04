@@ -24,11 +24,11 @@
 
 **Tab Tidy** ist eine Chrome-Erweiterung mit Unterstützung für DeepSeek, OpenAI-kompatible APIs und Anthropic APIs. Sie gruppiert Web-Tabs im aktuellen Fenster nach Themen, entfernt doppelte Seiten und ermöglicht das Rückgängigmachen. Die Gruppen erscheinen direkt in der nativen Tab-Leiste von Chrome.
 
-Aktuelle Quellcodeversion: **v1.5.1**. Erforderlich sind **Chrome 102+** und ein **API-Key des gewählten Dienstes**; bei lokalen Diensten kann der Key entfallen. Die Erweiterung ruft die konfigurierte API direkt auf, ohne eigenen Proxyserver.
+Aktuelle Version: **v1.5.1** ([alle Versionen](https://github.com/jiands233/tab-tidy/releases)). Erforderlich sind **Chrome 102+** und ein **API-Key des gewählten Dienstes**; bei lokalen Diensten kann der Key entfallen. Die Erweiterung ruft die konfigurierte API direkt auf, ohne eigenen Proxyserver.
 
 ## Schnellstart
 
-1. [Erweiterung v1.4.1 als ZIP herunterladen](https://github.com/jiands233/tab-tidy/releases/download/v1.4.1/tab-tidy-v1.4.1.zip) und entpacken oder dieses Repository klonen.
+1. [Erweiterung v1.5.1 als ZIP herunterladen](https://github.com/jiands233/tab-tidy/releases/download/v1.5.1/tab-tidy-v1.5.1.zip) und entpacken oder dieses Repository klonen.
 2. `chrome://extensions` öffnen und den **Entwicklermodus** aktivieren.
 3. **Entpackte Erweiterung laden** wählen und den Ordner mit `manifest.json` auswählen.
 4. Tab Tidy über die Chrome-Symbolleiste öffnen. Für den voreingestellten DeepSeek-Dienst den Key eingeben und auf **保存** (Speichern) klicken; der Key wird vorher geprüft. Für andere Dienste **使用其他 AI 服务** (Anderen KI-Dienst verwenden) anklicken.
@@ -46,7 +46,7 @@ Standardmäßig werden nur **nicht angeheftete, noch nicht gruppierte HTTP/HTTPS
 | OpenAI-kompatibel | `https://api.openai.com/v1` oder eine kompatible Dienstadresse | `POST /chat/completions`, Bearer-Authentifizierung |
 | Anthropic | `https://api.anthropic.com/v1` oder eine kompatible Dienstadresse | `POST /messages`, Authentifizierung mit `x-api-key` |
 
-Einen vom Dienst unterstützten Modellnamen eingeben; Modelllisten werden weder abgefragt noch erraten. Die Adresse kann `/v1` oder ein Gateway-Pfadpräfix enthalten; vollständige Endpunktadressen sind ebenfalls möglich. Unterstützt werden nur diese beiden Protokolle, nicht die OpenAI Responses API.
+Einen vom Dienst unterstützten Modellnamen eingeben; er wird nicht erraten. Beim Speichern wird einmal `/models` aufgerufen, um den Key zu prüfen (ohne Tokenverbrauch): Nur ein eindeutiges 401/403 verhindert das Speichern; Gateways ohne diesen Endpunkt oder vorübergehende Netzwerkfehler blockieren nicht. Die Adresse kann `/v1` oder ein Gateway-Pfadpräfix enthalten; vollständige Endpunktadressen sind ebenfalls möglich. Unterstützt werden nur diese beiden Protokolle, nicht die OpenAI Responses API.
 
 Entfernte Dienste benötigen HTTPS. Lokale Dienste unter `http://localhost:Port/v1` oder `http://127.0.0.1:Port/v1` können HTTP verwenden und den Key weglassen. Beim Speichern eines eigenen Dienstes fordert Chrome bei Bedarf Zugriff auf dessen Host an; bei Ablehnung bleibt die Konfiguration unverändert. Ein leeres Key-Feld behält den gespeicherten Key nur bei gleichem Protokoll und gleicher Adresse. Bei einem Wechsel ist der passende Key erforderlich. Bestehende DeepSeek-Einstellungen bleiben kompatibel.
 
@@ -125,7 +125,9 @@ Chrome unterstützt neun vordefinierte Gruppenfarben. Ihr Aussehen hängt vom Br
 
 **Was passiert bei einem Fehler?** Bei einem KI-Timeout oder ungültigen bzw. abgeschnittenen Antworten wird die Neuordnung nicht angewendet. Während des Wartens können Tabs weiterhin gewechselt oder verschoben werden; abgebrochen wird nur, wenn ein Ziel-Tab geschlossen, angeheftet, in ein anderes Fenster verschoben oder auf eine andere URL navigiert wurde oder wenn zu einem zu schließenden Duplikat gewechselt wurde. Wiederholte Klicks starten keine parallelen Vorgänge. DeepSeek verwendet standardmäßig `deepseek-flash` mit deaktiviertem Denkmodus; andere Dienste verwenden das konfigurierte Modell. Die Wartezeit hängt von Netzwerk, Dienstauslastung und Tabanzahl ab.
 
-**Wie aktualisiere ich die Erweiterung?** Den Quellcode im ursprünglichen Erweiterungsordner aktualisieren, die Erweiterung unter `chrome://extensions` neu laden und Popup oder Einstellungen erneut öffnen. Key und Einstellungen bleiben im selben Chrome-Profil erhalten; bei Deinstallation und Neuinstallation ist das nicht garantiert. Quellcode und Chrome Web Store werden getrennt veröffentlicht: Ein GitHub-Update veröffentlicht kein Store-Update.
+**Wie aktualisiere ich die Erweiterung?** Die neue ZIP-Datei herunterladen und über den ursprünglichen Erweiterungsordner entpacken (oder im Klon `git pull` ausführen), die Erweiterung unter `chrome://extensions` neu laden und Popup oder Einstellungen erneut öffnen. Key und Einstellungen bleiben im selben Chrome-Profil erhalten; bei Deinstallation und Neuinstallation ist das nicht garantiert. Quellcode und Chrome Web Store werden getrennt veröffentlicht: Ein GitHub-Update veröffentlicht kein Store-Update.
+
+**Was tun, wenn der API-Key als ungültig gemeldet wird?** Der Dienst hat den Key abgelehnt (vertippt, gelöscht oder abgelaufen). Das Popup kehrt zur Key-Eingabe zurück; im Dashboard des Anbieters einen neuen Key erstellen und speichern. Ein ungültiger Key wird beim Speichern gemeldet und nicht gespeichert. Bei DeepSeek zusätzlich das Guthaben prüfen.
 
 **Ist die Oberfläche dreisprachig?** Die aktuelle Oberfläche ist Chinesisch. Die Sprachlinks oben wechseln die Dokumentation; die Einstellung für die Namenssprache steuert die erzeugten Gruppennamen.
 
@@ -137,18 +139,20 @@ Eine Node.js-Version mit Unterstützung für `node --test` verwenden. npm-Abhän
 npm test
 ```
 
-Einstiegspunkte: [Gruppierungsregeln](src/settings.js) · [Aussehen](src/appearance.js) · [Ordnen und Rückgängigmachen](src/organizer.js) · [API-Konfiguration](src/ai-config.js) · [Modellanfragen](src/ai.js) · [Tests](test/). Automatisierte Tests decken Duplikaterkennung, Antwortvalidierung, Farbschemata, Neuordnung, Schutz vor parallelen Vorgängen und Rückgängigmachen ab. Modellantworten werden simuliert; reale API-Latenz und Klassifizierungsqualität werden damit nicht gemessen.
+Einstiegspunkte: [Gruppierungsregeln](src/settings.js) · [Aussehen](src/appearance.js) · [Ordnen und Rückgängigmachen](src/organizer.js) · [API-Konfiguration](src/ai-config.js) · [Modellanfragen](src/ai.js) · [Tests](test/). Automatisierte Tests decken Duplikaterkennung, Antwortvalidierung, Key-Prüfung, Farbschemata, Neuordnung, Schutz vor parallelen Vorgängen und Rückgängigmachen ab. Modellantworten werden simuliert; reale API-Latenz und Klassifizierungsqualität werden damit nicht gemessen.
 
 <details>
-<summary>Upload-Paket für den Chrome Web Store erstellen</summary>
+<summary>Paket und Symbole</summary>
 
-Im Stammverzeichnis des Repositorys ausführen. `manifest.json` muss direkt im Stammverzeichnis der ZIP-Datei liegen:
+Im Stammverzeichnis des Repositorys ausführen. `git archive` packt nur committete Dateien; `manifest.json` liegt direkt im Stammverzeichnis der ZIP-Datei, wie für GitHub-Releases und den Chrome Web Store erforderlich:
 
 ```bash
-zip -r tab-tidy.zip manifest.json popup.html popup.css popup.js options.html options.css options.js assets src
+git archive --format=zip -o tab-tidy.zip HEAD manifest.json popup.html popup.css popup.js options.html options.css options.js assets src
 ```
 
 Das Erstellen der ZIP-Datei lädt sie nicht automatisch in den Store hoch und veröffentlicht sie nicht.
+
+Symbolquellen sind `assets/icon.svg` (48 und 128 px) sowie die für kleine Größen optimierten `assets/icon-16.svg` und `assets/icon-32.svg`. Nach Änderungen `node scripts/export-icons.mjs` ausführen, um alle PNGs mit dem lokalen Chrome neu zu erzeugen.
 
 </details>
 

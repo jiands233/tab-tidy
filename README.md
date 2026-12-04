@@ -24,11 +24,11 @@
 
 **Tab Tidy（标签页整理）** 是一个支持 DeepSeek、OpenAI 兼容接口和 Anthropic 接口的 Chrome 扩展：按主题归组当前窗口的网页，清理重复页面，并支持撤销。分组直接显示在 Chrome 原生标签栏中。
 
-当前源码版本 **v1.5.1**。需要 **Chrome 102+** 和所选服务的 **API Key**；本机服务可不填 Key。扩展直接请求你配置的 API 地址，无自建中转服务器。
+当前版本 **v1.5.1**（[全部版本](https://github.com/jiands233/tab-tidy/releases)）。需要 **Chrome 102+** 和所选服务的 **API Key**；本机服务可不填 Key。扩展直接请求你配置的 API 地址，无自建中转服务器。
 
 ## 快速开始
 
-1. [下载 v1.4.1 安装包](https://github.com/jiands233/tab-tidy/releases/download/v1.4.1/tab-tidy-v1.4.1.zip) 并解压，或克隆本仓库。
+1. [下载 v1.5.1 安装包](https://github.com/jiands233/tab-tidy/releases/download/v1.5.1/tab-tidy-v1.5.1.zip) 并解压，或克隆本仓库。
 2. 打开 `chrome://extensions`，开启右上角的 **开发者模式**。
 3. 点击 **加载已解压的扩展程序**，选择包含 `manifest.json` 的文件夹。
 4. 在 Chrome 工具栏打开 Tab Tidy。使用默认 DeepSeek 时，输入 Key 并点击 **保存**（会先验证 Key）；使用其他服务时，点击 **使用其他 AI 服务** 完成配置。
@@ -46,7 +46,7 @@
 | OpenAI 兼容 | `https://api.openai.com/v1` 或兼容服务的地址 | `POST /chat/completions`，Bearer 认证 |
 | Anthropic | `https://api.anthropic.com/v1` 或兼容服务的地址 | `POST /messages`，`x-api-key` 认证 |
 
-模型名称必须填写该服务实际支持的名称，不会自动猜测或查询模型列表。API 地址可以包含 `/v1` 或网关路径前缀，也可粘贴完整请求地址；仅支持上述两个协议，不包括 OpenAI Responses API。
+模型名称必须填写该服务实际支持的名称，不会自动猜测。保存时会请求一次 `/models` 来验证 Key（不消耗额度）：只有服务明确返回 401/403 才拒绝保存，网关没有这个接口或暂时连不上时照常保存。API 地址可以包含 `/v1` 或网关路径前缀，也可粘贴完整请求地址；仅支持上述两个协议，不包括 OpenAI Responses API。
 
 远程地址须使用 HTTPS。本机 `http://localhost:端口/v1` 或 `http://127.0.0.1:端口/v1` 可使用 HTTP，并可留空 Key。保存自定义地址时，Chrome 会按需申请访问该主机的权限；拒绝授权不会保存配置。Key 只在相同协议和地址下可留空保留，切换地址或协议须填写对应 Key。已有 DeepSeek 配置自动兼容。
 
@@ -125,7 +125,9 @@ Chrome 原生标签组支持九种预设色，实际显示随浏览器主题变�
 
 **请求失败会怎样？** AI 超时、结果无效或截断时不会应用整理；等待期间可以照常切换或移动标签；执行前若发现目标标签被关闭、固定、移到其他窗口或网址改变，或将被关闭的重复页已被切换到，会放弃本次整理。重复点击不会触发并发整理。DeepSeek 默认使用 `deepseek-flash` 非思考模式；其他服务使用所填模型。实际等待时间取决于网络、服务负载与标签数。
 
-**怎样更新？** 更新原扩展文件夹的源码，在 `chrome://extensions` 点击扩展的重新加载按钮，再重新打开弹窗或设置页。同一 Chrome 配置中的 Key 和偏好会保留；卸载后重装不保证保留。源码和 Chrome Web Store 分别发布，GitHub 更新不会自动发布商店更新。
+**怎样更新？** 下载新版安装包，解压后覆盖原扩展文件夹（或在仓库里 `git pull`），在 `chrome://extensions` 点击扩展的重新加载按钮，再重新打开弹窗或设置页。同一 Chrome 配置中的 Key 和偏好会保留；卸载后重装不保证保留。源码和 Chrome Web Store 分别发布，GitHub 更新不会自动发布商店更新。
+
+**提示 Key 无效怎么办？** 说明服务拒绝了这个 Key（填错、已删除或已失效）。弹窗会回到输入 Key 的界面，到服务商后台新建一个 Key 粘贴保存即可；仍然无效时保存会直接提示，不会存入。使用 DeepSeek 时请同时确认账户有余额。
 
 **三语文档代表三语界面吗？** 当前扩展界面为中文。顶部语言入口切换的是文档；设置中的“命名语言”控制的是生成的标签组名称。
 
@@ -137,18 +139,20 @@ Chrome 原生标签组支持九种预设色，实际显示随浏览器主题变�
 npm test
 ```
 
-实现入口：[分组规则](src/settings.js) · [配色与外观](src/appearance.js) · [整理与撤销](src/organizer.js) · [API 配置](src/ai-config.js) · [模型请求](src/ai.js) · [测试](test/)。自动测试覆盖去重、响应校验、配色、重整、并发保护和撤销；模型响应使用模拟数据，不能据此判断真实 API 延迟或分类质量。
+实现入口：[分组规则](src/settings.js) · [配色与外观](src/appearance.js) · [整理与撤销](src/organizer.js) · [API 配置](src/ai-config.js) · [模型请求](src/ai.js) · [测试](test/)。自动测试覆盖去重、响应校验、Key 验证、配色、重整、并发保护和撤销；模型响应使用模拟数据，不能据此判断真实 API 延迟或分类质量。
 
 <details>
-<summary>创建 Chrome Web Store 上传包</summary>
+<summary>打包与图标</summary>
 
-在仓库根目录运行，确保 ZIP 根目录直接包含 `manifest.json`：
+在仓库根目录运行。`git archive` 只打包已提交的文件，ZIP 根目录直接包含 `manifest.json`，可用于 GitHub Release 或 Chrome Web Store：
 
 ```bash
-zip -r tab-tidy.zip manifest.json popup.html popup.css popup.js options.html options.css options.js assets src
+git archive --format=zip -o tab-tidy.zip HEAD manifest.json popup.html popup.css popup.js options.html options.css options.js assets src
 ```
 
 创建 ZIP 不会自动上传或发布到商店。
+
+图标源文件是 `assets/icon.svg`（48、128 px）和单独为小尺寸绘制的 `assets/icon-16.svg`、`assets/icon-32.svg`。修改后运行 `node scripts/export-icons.mjs`，会用本机 Chrome 重新生成全部 PNG。
 
 </details>
 
