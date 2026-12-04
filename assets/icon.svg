@@ -1,5 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="标签页整理">
-  <path d="M116 124h168l72 72v154c0 24-20 44-44 44H160c-24 0-44-20-44-44V124Z" fill="none" stroke="#181412" stroke-linejoin="round" stroke-width="42"/>
-  <path d="M184 196h144l68 68v106c0 24-20 44-44 44H228c-24 0-44-20-44-44V196Z" fill="#f8f5ef" stroke="#181412" stroke-linejoin="round" stroke-width="42"/>
-  <circle cx="352" cy="370" r="30" fill="#aa3040"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Tab Tidy">
+  <!-- Three Chrome tabs above a tab-group bar. Art stays inside the 96×96 safe area. -->
+  <g fill="#4285f4">
+    <path d="M16 80V38a8 8 0 0 1 8-8h12a8 8 0 0 1 8 8v42Z"/>
+    <path d="M50 80V38a8 8 0 0 1 8-8h12a8 8 0 0 1 8 8v42Z"/>
+    <path d="M84 80V38a8 8 0 0 1 8-8h12a8 8 0 0 1 8 8v42Z"/>
+    <rect x="16" y="86" width="96" height="12" rx="6"/>
+  </g>
 </svg>
