@@ -24,21 +24,21 @@
 
 **Tab Tidy** ist eine Chrome-Erweiterung mit Unterstützung für DeepSeek, OpenAI-kompatible APIs und Anthropic APIs. Sie gruppiert Web-Tabs im aktuellen Fenster nach Themen, entfernt doppelte Seiten und ermöglicht das Rückgängigmachen. Die Gruppen erscheinen direkt in der nativen Tab-Leiste von Chrome.
 
-Aktuelle Quellcodeversion: **v1.4.3**. Erforderlich sind **Chrome 102+** und ein **API-Key des gewählten Dienstes**; bei lokalen Diensten kann der Key entfallen. Die Erweiterung ruft die konfigurierte API direkt auf, ohne eigenen Proxyserver.
+Aktuelle Quellcodeversion: **v1.5.0**. Erforderlich sind **Chrome 102+** und ein **API-Key des gewählten Dienstes**; bei lokalen Diensten kann der Key entfallen. Die Erweiterung ruft die konfigurierte API direkt auf, ohne eigenen Proxyserver.
 
 ## Schnellstart
 
 1. [Erweiterung v1.4.1 als ZIP herunterladen](https://github.com/jiands233/tab-tidy/releases/download/v1.4.1/tab-tidy-v1.4.1.zip) und entpacken oder dieses Repository klonen.
 2. `chrome://extensions` öffnen und den **Entwicklermodus** aktivieren.
 3. **Entpackte Erweiterung laden** wählen und den Ordner mit `manifest.json` auswählen.
-4. Tab Tidy über die Chrome-Symbolleiste öffnen. Für den voreingestellten DeepSeek-Dienst den Key eingeben und auf **保存并开始使用** (Speichern und starten) klicken. Für andere Dienste **选择其他 AI 服务** (Anderen KI-Dienst wählen) anklicken.
-5. Zum gewünschten Fenster wechseln und auf **开始整理** (Tabs ordnen) klicken.
+4. Tab Tidy über die Chrome-Symbolleiste öffnen. Für den voreingestellten DeepSeek-Dienst den Key eingeben und auf **保存** (Speichern) klicken; der Key wird vorher geprüft. Für andere Dienste **使用其他 AI 服务** (Anderen KI-Dienst verwenden) anklicken.
+5. Zum gewünschten Fenster wechseln und auf **整理** (Ordnen) klicken.
 
 Standardmäßig werden nur **nicht angeheftete, noch nicht gruppierte HTTP/HTTPS-Tabs im aktuellen Fenster** verarbeitet. Angeheftete Tabs, bestehende Gruppen und interne Browserseiten bleiben erhalten.
 
 ## KI-Dienst konfigurieren
 
-**设置 → AI 服务** (Einstellungen → KI-Dienst) öffnen, API-Typ wählen, API-Adresse, Modellname und Key eingeben und auf **保存 API 配置** (API-Konfiguration speichern) klicken.
+**设置** (Einstellungen) öffnen und im Abschnitt **AI 服务** (KI-Dienst) den API-Typ wählen, API-Adresse, Modellname und Key eingeben und auf **保存** (Speichern) klicken. Der Key wird zuvor beim Dienst geprüft; ein ungültiger Key wird nicht gespeichert.
 
 | API-Typ | Beispieladresse | Anfrageformat |
 | --- | --- | --- |
@@ -65,7 +65,7 @@ Beispielnamen: `🤖 KI · Sicherheitsforschung`, `💻 Entwicklung · Shell-Gru
 
 ## Gruppierungseinstellungen
 
-Oben rechts im Popup **设置** (Einstellungen) öffnen. Änderungen mit **保存分组规则** (Gruppierungsregeln speichern) bestätigen.
+Oben rechts im Popup **设置** (Einstellungen) öffnen. Im Abschnitt **分组** (Gruppierung) anpassen und mit **保存** (Speichern) bestätigen.
 
 | Einstellung | Auswahl |
 | --- | --- |
@@ -96,9 +96,9 @@ Chrome unterstützt neun vordefinierte Gruppenfarben. Ihr Aussehen hängt vom Br
 
 </details>
 
-**Nur das Aussehen ändern:** Innerhalb von 30 Minuten nach einem Vorgang in den Einstellungen auf **保存并更新上次分组的外观** (Speichern und Aussehen der zuletzt erstellten Gruppen aktualisieren) klicken. Dafür ist kein weiterer KI-Aufruf nötig. Gruppen mit manuell geänderten Namen, Farben oder Mitgliedern werden übersprungen.
+**Nur das Aussehen ändern:** Innerhalb von 30 Minuten nach einem Vorgang in den Einstellungen auf **应用到上次分组** (Auf letzte Gruppen anwenden) klicken. Dafür ist kein weiterer KI-Aufruf nötig. Gruppen mit manuell geänderten Namen, Farben oder Mitgliedern werden übersprungen.
 
-**Bestehende Gruppen neu klassifizieren:** Vor dem Ordnen im Popup **重整已有标签组** (Bestehende Tabgruppen neu ordnen) aktivieren. Dann werden auch nicht angeheftete Web-Tabs bestehender Gruppen auf Duplikate geprüft und klassifiziert. Die Option ist standardmäßig deaktiviert und gilt nur für die aktuelle Popup-Sitzung.
+**Bestehende Gruppen neu klassifizieren:** Vor dem Ordnen im Popup **包括已有分组** (Bestehende Gruppen einbeziehen) aktivieren. Dann werden auch nicht angeheftete Web-Tabs bestehender Gruppen auf Duplikate geprüft und klassifiziert. Die Option ist standardmäßig deaktiviert und gilt nur für die aktuelle Popup-Sitzung.
 
 ## Datenschutz und Berechtigungen
 
@@ -121,7 +121,7 @@ Chrome unterstützt neun vordefinierte Gruppenfarben. Ihr Aussehen hängt vom Br
 
 ## Häufige Fragen
 
-**Wie mache ich einen Vorgang rückgängig?** Innerhalb von 30 Minuten im Popup auf **撤销本次整理** (Letzten Vorgang rückgängig machen) klicken. Gruppenmitglieder, Namen, Farben und eingeklappte Zustände werden wiederhergestellt; während dieses Vorgangs geschlossene Duplikate werden erneut geöffnet. Später manuell geänderte Tabs werden übersprungen. Wurde eine ursprüngliche Gruppe gelöscht, kann sich ihre interne ID bei der Wiederherstellung ändern.
+**Wie mache ich einen Vorgang rückgängig?** Innerhalb von 30 Minuten im Popup auf **撤销** (Rückgängig) klicken. Gruppenmitglieder, Namen, Farben und eingeklappte Zustände werden wiederhergestellt; während dieses Vorgangs geschlossene Duplikate werden erneut geöffnet. Später manuell geänderte Tabs werden übersprungen. Wurde eine ursprüngliche Gruppe gelöscht, kann sich ihre interne ID bei der Wiederherstellung ändern.
 
 **Was passiert bei einem Fehler?** Bei einem KI-Timeout oder ungültigen bzw. abgeschnittenen Antworten wird die Neuordnung nicht angewendet. Während des Wartens können Tabs weiterhin gewechselt oder verschoben werden; abgebrochen wird nur, wenn ein Ziel-Tab geschlossen, angeheftet, in ein anderes Fenster verschoben oder auf eine andere URL navigiert wurde oder wenn zu einem zu schließenden Duplikat gewechselt wurde. Wiederholte Klicks starten keine parallelen Vorgänge. DeepSeek verwendet standardmäßig `deepseek-flash` mit deaktiviertem Denkmodus; andere Dienste verwenden das konfigurierte Modell. Die Wartezeit hängt von Netzwerk, Dienstauslastung und Tabanzahl ab.
 
@@ -149,6 +149,15 @@ zip -r tab-tidy.zip manifest.json popup.html popup.css popup.js options.html opt
 ```
 
 Das Erstellen der ZIP-Datei lädt sie nicht automatisch in den Store hoch und veröffentlicht sie nicht.
+
+</details>
+
+<details>
+<summary>Neu in v1.5.0</summary>
+
+- Schlichter neu gestaltetes Popup und Einstellungen: Die Einstellungen sind eine einzelne Seite; das Popup zeigt nur noch Anzahl, Schalter, Ordnen und Rückgängig.
+- API-Keys werden beim Speichern beim Dienst geprüft, sodass ein ungültiger Key sofort gemeldet wird.
+- Fehler wie ein ungültiger Key oder fehlende Berechtigung verlinken im Popup direkt zu den Einstellungen.
 
 </details>
 

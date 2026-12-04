@@ -1,13 +1,16 @@
 import { buildOrganizePlan } from './src/core.js';
 import { API_PROVIDERS } from './src/ai-config.js';
 
-const setup = document.querySelector('#setup');
-const ready = document.querySelector('#ready');
-const feedback = document.querySelector('#feedback');
-const result = document.querySelector('#result');
-const organizeButton = document.querySelector('#organize');
-const keyForm = document.querySelector('#keyForm');
-const includeGrouped = document.querySelector('#includeGrouped');
+const $ = selector => document.querySelector(selector);
+const setup = $('#setup');
+const ready = $('#ready');
+const feedback = $('#feedback');
+const result = $('#result');
+const organizeButton = $('#organize');
+const keyForm = $('#keyForm');
+const includeGrouped = $('#includeGrouped');
+// Errors the user can only fix in the settings page get a direct link there.
+const SETTINGS_ERRORS = new Set(['AI_AUTH', 'API_PERMISSION', 'AI_REQUEST_FAILED']);
 let status = null;
 let pending = false;
 let renderSequence = 0;
@@ -23,56 +26,57 @@ async function request(message) {
   return response.data;
 }
 
-function setFeedback(message = '', tone = 'error') {
-  feedback.textContent = message;
+const openSettings = () => chrome.runtime.openOptionsPage();
+
+function setFeedback(message = '', tone = 'error', { settingsLink = false } = {}) {
+  feedback.replaceChildren();
   feedback.hidden = !message;
   feedback.dataset.tone = tone;
+  if (!message) return;
+  feedback.append(message);
+  if (settingsLink) {
+    const link = document.createElement('button');
+    link.type = 'button';
+    link.className = 'link';
+    link.textContent = '去设置';
+    link.addEventListener('click', openSettings);
+    feedback.append(link);
+  }
 }
 
-function renderResult(lastResult, undoAvailable, isOrganizing, undoExpiresAt) {
+function showError(error) {
+  if (error.code === 'BUSY') return setFeedback('正在整理，请稍候。', 'neutral');
+  setFeedback(error.message, 'error', { settingsLink: SETTINGS_ERRORS.has(error.code) });
+}
+
+function summary(lastResult) {
+  const parts = [];
+  if (lastResult.groupCount) parts.push(`${lastResult.groupCount} 组`);
+  if (lastResult.groupedTabCount) parts.push(`${lastResult.groupedTabCount} 个标签`);
+  if (lastResult.duplicateCount) parts.push(`关闭 ${lastResult.duplicateCount} 个重复`);
+  return parts.length ? `已整理：${parts.join(' · ')}` : (lastResult.message || '最近一次整理');
+}
+
+function renderResult(lastResult, undoAvailable, disabled, undoExpiresAt) {
   const remaining = Math.max(1, Math.ceil((undoExpiresAt - Date.now()) / 60000));
-  const signature = JSON.stringify([lastResult, undoAvailable, isOrganizing, undoAvailable ? remaining : null]);
+  const signature = JSON.stringify([lastResult, undoAvailable, disabled, undoAvailable ? remaining : null]);
   if (signature === resultSignature) return;
   resultSignature = signature;
   result.replaceChildren();
   result.hidden = !lastResult;
   if (!lastResult) return;
-  const heading = document.createElement('div');
-  heading.className = 'result-heading';
-  const title = document.createElement('strong');
-  title.textContent = lastResult.message || '最近一次整理';
-  heading.append(title);
-  if (lastResult.completedAt) {
-    const time = document.createElement('span');
-    time.className = 'result-time';
-    time.textContent = new Date(lastResult.completedAt).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
-    heading.append(time);
-  }
-  result.append(heading);
-  const stats = document.createElement('div');
-  stats.className = 'result-stats';
-  for (const [value, label] of [[lastResult.groupCount, '主题分组'], [lastResult.groupedTabCount, '已归组标签'], [lastResult.duplicateCount, '重复页面已清理']]) {
-    const item = document.createElement('div');
-    const count = document.createElement('b');
-    count.textContent = Number.isInteger(value) ? value : '—';
-    item.append(count, label);
-    stats.append(item);
-  }
-  result.append(stats);
+  const text = document.createElement('p');
+  text.textContent = summary(lastResult);
+  result.append(text);
   if (undoAvailable) {
-    const footer = document.createElement('div');
-    footer.className = 'result-footer';
-    const hint = document.createElement('span');
-    hint.className = 'undo-hint';
-    hint.textContent = `${remaining} 分钟内可撤销`;
     const undo = document.createElement('button');
     undo.className = 'secondary';
     undo.type = 'button';
-    undo.textContent = '撤销本次整理';
-    undo.disabled = isOrganizing;
+    undo.textContent = '撤销';
+    undo.title = `${remaining} 分钟内可撤销`;
+    undo.disabled = disabled;
     undo.addEventListener('click', undoLastOperation);
-    footer.append(hint, undo);
-    result.append(footer);
+    result.append(undo);
   }
 }
 
@@ -89,68 +93,67 @@ async function render() {
   const isConfigured = status.isConfigured ?? status.hasApiKey;
   const plan = buildOrganizePlan(tabs, { includeGrouped: includeGrouped.checked });
   const count = plan.aiTabs.length + plan.duplicateTabIds.length;
-  document.querySelector('.panel').setAttribute('aria-busy', String(busy));
-  document.querySelector('#loading').hidden = true;
-  document.querySelector('#heading').textContent = isConfigured ? '整理标签页' : '先连接一个 AI 服务';
-  document.querySelector('#subtitle').textContent = isConfigured ? '把当前窗口，留给正在做的事。' : provider.value === 'deepseek' ? '默认使用 DeepSeek，也可以选择其他服务。' : `使用 ${provider.label}，完成配置后即可整理。`;
-  document.querySelector('#apiKeyLabel').textContent = `${provider.label} API Key`;
-  document.querySelector('#setupHint').textContent = `${provider.label} · Key 保存在当前设备。`;
-  const quickSetupAvailable = Boolean(status.apiConfig?.model || provider.model);
-  keyForm.hidden = !quickSetupAvailable;
-  keyForm.querySelector('button').disabled = busy || !runtimeReady;
-  document.querySelector('#configureApi').textContent = quickSetupAvailable ? '选择其他 AI 服务 ↗' : '配置 AI 服务 →';
+
+  $('.panel').setAttribute('aria-busy', String(busy));
+  $('#loading').hidden = true;
   setup.hidden = isConfigured;
   ready.hidden = !isConfigured;
-  organizeButton.disabled = busy || !runtimeReady || count === 0;
+  $('#service').hidden = !isConfigured;
+
+  // Quick setup only makes sense when the provider has a default model (DeepSeek).
+  const quickSetup = Boolean(status.apiConfig?.model || provider.model);
+  keyForm.hidden = !quickSetup;
+  $('#apiKeyLabel').textContent = `${provider.label} API Key`;
+  keyForm.querySelector('button').disabled = busy || !runtimeReady;
+  $('#configureApi').textContent = quickSetup ? '使用其他 AI 服务' : '配置 AI 服务';
+
+  $('#tabCount').textContent = String(count);
+  $('#scopeHint').textContent = count === 0
+    ? (includeGrouped.checked ? '个可整理的网页' : '个未分组的网页')
+    : '个标签可整理';
   includeGrouped.disabled = busy || !runtimeReady;
-  organizeButton.querySelector('span').textContent = status.isOrganizing ? '正在整理…' : count === 0 ? '暂无可整理的标签' : '开始整理';
-  organizeButton.querySelector('b').hidden = busy || !runtimeReady || count === 0;
-  document.querySelector('#tabCount').textContent = `${count} 个可整理`;
-  document.querySelector('#scopeHint').textContent = status.isOrganizing ? '正在分析主题，请稍候。' : count === 0 ? '打开网页，或开启已有组重整。' : includeGrouped.checked ? '包含已有组 · 固定标签仍保留' : '保留固定标签和已有分组';
-  document.querySelector('#serviceName').textContent = provider.label;
-  document.querySelector('#serviceModel').textContent = status.apiConfig?.model || '';
+  organizeButton.disabled = busy || !runtimeReady || count === 0;
+  organizeButton.textContent = status.isOrganizing || pending ? '整理中…' : '整理';
+
+  $('#serviceName').textContent = provider.label;
+  $('#serviceModel').textContent = status.apiConfig?.model || '';
+
   renderResult(status.lastResult, status.undoAvailable, busy || !runtimeReady, status.undoExpiresAt);
-  if (!runtimeReady) setFeedback('请在扩展管理页重新加载后再试。');
+  if (!runtimeReady) setFeedback('扩展已更新，请在扩展管理页重新加载。');
 }
 
-async function organize() {
+async function run(message, onDone) {
   if (pending || status?.isOrganizing) return;
   pending = true;
   setFeedback();
   organizeButton.disabled = true;
   includeGrouped.disabled = true;
-  organizeButton.querySelector('span').textContent = '正在整理…';
-  organizeButton.querySelector('b').hidden = true;
+  result.querySelector('button')?.setAttribute('disabled', '');
+  if (message.type === 'organize') organizeButton.textContent = '整理中…';
   try {
-    const operation = await request({ type: 'organize', includeGrouped: includeGrouped.checked });
+    onDone(await request(message));
+  } catch (error) {
+    showError(error);
+  } finally {
+    pending = false;
+    await render().catch(showError);
+  }
+}
+
+function organize() {
+  return run({ type: 'organize', includeGrouped: includeGrouped.checked }, operation => {
     if (operation.groupCount === 0 && operation.duplicateCount === 0) setFeedback(operation.message, 'neutral');
     else if (operation.undoUnavailable) setFeedback(operation.message);
-  } catch (error) {
-    setFeedback(error.code === 'BUSY' ? '正在整理，请稍候。' : error.message);
-  } finally {
-    pending = false;
-    await render().catch(error => setFeedback(error.message));
-  }
+  });
 }
 
-async function undoLastOperation() {
-  if (pending || status?.isOrganizing) return;
-  pending = true;
-  setFeedback();
-  const undoButton = result.querySelector('.secondary');
-  if (undoButton) undoButton.disabled = true;
-  organizeButton.disabled = true;
-  includeGrouped.disabled = true;
-  try {
-    const operation = await request({ type: 'undo' });
+function undoLastOperation() {
+  return run({ type: 'undo' }, operation => {
     const detailed = [operation.restoredTabs, operation.reopenedTabs, operation.skippedTabs].every(Number.isInteger);
-    setFeedback(detailed ? `已恢复 ${operation.restoredTabs} 个 · 重开 ${operation.reopenedTabs} 个 · 跳过 ${operation.skippedTabs} 个` : operation.message || '已撤销本次整理。', 'success');
-  } catch (error) {
-    setFeedback(error.code === 'BUSY' ? '正在整理，请稍候。' : error.message);
-  } finally {
-    pending = false;
-    await render().catch(error => setFeedback(error.message));
-  }
+    setFeedback(detailed
+      ? `已撤销：恢复 ${operation.restoredTabs} 个，重开 ${operation.reopenedTabs} 个，跳过 ${operation.skippedTabs} 个`
+      : operation.message || '已撤销。', 'success');
+  });
 }
 
 keyForm.addEventListener('submit', async event => {
@@ -160,20 +163,27 @@ keyForm.addEventListener('submit', async event => {
   setFeedback();
   keyForm.querySelector('button').disabled = true;
   try {
-    await request({ type: 'saveApiKey', apiKey: document.querySelector('#apiKey').value });
-    document.querySelector('#apiKey').value = '';
-  } catch (error) { setFeedback(error.message); }
-  finally { pending = false; await render().catch(error => setFeedback(error.message)); }
+    await request({ type: 'saveApiKey', apiKey: $('#apiKey').value });
+    $('#apiKey').value = '';
+  } catch (error) { showError(error); }
+  finally { pending = false; await render().catch(showError); }
 });
 
 organizeButton.addEventListener('click', organize);
-includeGrouped.addEventListener('change', () => { setFeedback(); render().catch(error => setFeedback(error.message)); });
-for (const id of ['openSettings', 'configureApi', 'configureReady']) document.querySelector(`#${id}`).addEventListener('click', () => chrome.runtime.openOptionsPage());
+includeGrouped.addEventListener('change', () => { setFeedback(); render().catch(showError); });
+for (const id of ['openSettings', 'configureApi', 'configureReady']) $(`#${id}`).addEventListener('click', openSettings);
+
+// Tab events fire in bursts (e.g. while a page loads); coalesce them into one refresh.
+let refreshTimer = 0;
+const scheduleRender = () => {
+  clearTimeout(refreshTimer);
+  refreshTimer = setTimeout(() => render().catch(() => {}), 150);
+};
 chrome.storage.onChanged.addListener((_changes, areaName) => {
-  if (areaName === 'local' || areaName === 'session') render().catch(() => {});
+  if (areaName === 'local' || areaName === 'session') scheduleRender();
 });
 for (const event of [chrome.tabs.onCreated, chrome.tabs.onRemoved, chrome.tabs.onUpdated, chrome.tabs.onActivated, chrome.tabs.onAttached, chrome.tabs.onDetached]) {
-  event.addListener(() => render().catch(() => {}));
+  event.addListener(scheduleRender);
 }
-setInterval(() => render().catch(() => {}), 30000);
-render().catch(error => { document.querySelector('#loading').hidden = true; setFeedback(error.message); });
+setInterval(scheduleRender, 30000);
+render().catch(error => { $('#loading').hidden = true; showError(error); });

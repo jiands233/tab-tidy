@@ -107,6 +107,39 @@ function responseContent(body, provider) {
   return choice?.message?.content;
 }
 
+export const VERIFY_TIMEOUT_MS = 8_000;
+
+// Cheap credential check before saving: GET {baseUrl}/models costs no tokens.
+// Only a definite 401/403 rejects the key; anything else (404 on gateways that lack
+// /models, network errors, timeouts) is not proof the key is bad, so it passes.
+export async function verifyApiKey(config, { fetchImpl = fetch, timeoutMs = VERIFY_TIMEOUT_MS } = {}) {
+  const settings = validateApiConfig(config);
+  const headers = {};
+  if (settings.provider === 'anthropic') {
+    if (settings.apiKey) headers['x-api-key'] = settings.apiKey;
+    headers['anthropic-version'] = '2023-06-01';
+    headers['anthropic-dangerous-direct-browser-access'] = 'true';
+  } else if (settings.apiKey) {
+    headers.Authorization = `Bearer ${settings.apiKey}`;
+  }
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  let response;
+  try {
+    response = await fetchImpl(`${settings.baseUrl}/models`, {
+      method: 'GET', headers, signal: controller.signal, redirect: 'error', credentials: 'omit',
+    });
+  } catch {
+    return { verified: false };
+  } finally {
+    clearTimeout(timer);
+  }
+  if (response.status === 401 || response.status === 403) {
+    throw new OrganizerError('AI_AUTH', 'API Key 无效或无权访问，请检查后重新填写。');
+  }
+  return { verified: response.ok };
+}
+
 export async function requestTabGroups({
   apiKey,
   config,
