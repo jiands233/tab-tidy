@@ -24,7 +24,7 @@
 
 **Tab Tidy** is a Chrome extension supporting DeepSeek, OpenAI-compatible APIs, and Anthropic APIs. It groups web tabs in your current window by topic, removes duplicate pages, and lets you undo the result. Groups appear directly in Chrome's native tab bar.
 
-Current source version: **v1.5.0**. Requires **Chrome 102+** and an **API key for your chosen service**; local services can omit the key. The extension calls your configured API directly, with no application proxy server.
+Current source version: **v1.5.1**. Requires **Chrome 102+** and an **API key for your chosen service**; local services can omit the key. The extension calls your configured API directly, with no application proxy server.
 
 ## Quick start
 
@@ -149,6 +149,14 @@ zip -r tab-tidy.zip manifest.json popup.html popup.css popup.js options.html opt
 ```
 
 Creating the ZIP does not upload or publish it to the store.
+
+</details>
+
+<details>
+<summary>What's new in v1.5.1</summary>
+
+- New logo: three tabs above a tab-group bar, legible on light and dark toolbars.
+- If the service rejects a saved key, the popup returns to key entry and explains why; Settings shows “Key 无效” (invalid key).
 
 </details>
 

@@ -24,7 +24,7 @@
 
 **Tab Tidy（标签页整理）** 是一个支持 DeepSeek、OpenAI 兼容接口和 Anthropic 接口的 Chrome 扩展：按主题归组当前窗口的网页，清理重复页面，并支持撤销。分组直接显示在 Chrome 原生标签栏中。
 
-当前源码版本 **v1.5.0**。需要 **Chrome 102+** 和所选服务的 **API Key**；本机服务可不填 Key。扩展直接请求你配置的 API 地址，无自建中转服务器。
+当前源码版本 **v1.5.1**。需要 **Chrome 102+** 和所选服务的 **API Key**；本机服务可不填 Key。扩展直接请求你配置的 API 地址，无自建中转服务器。
 
 ## 快速开始
 
@@ -149,6 +149,14 @@ zip -r tab-tidy.zip manifest.json popup.html popup.css popup.js options.html opt
 ```
 
 创建 ZIP 不会自动上传或发布到商店。
+
+</details>
+
+<details>
+<summary>v1.5.1 更新说明</summary>
+
+- 新 logo：三个标签页加一条分组色条，深色和浅色工具栏上都清晰。
+- 已保存的 Key 被服务拒绝时，弹窗直接回到输入 Key 界面并说明原因，设置页显示“Key 无效”。
 
 </details>
 

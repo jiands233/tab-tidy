@@ -27,6 +27,7 @@ section { border-top: 1px solid var(--line); padding: 22px 0 26px; }
 .badge:empty { display: none; }
 .badge[data-state=saved] { background: #e9f4ec; color: var(--ok); }
 .badge[data-state=dirty] { background: #fdf3e1; color: #8a5a00; }
+.badge[data-state=error] { background: #fbeceb; color: var(--danger); }
 
 .row { display: grid; gap: 12px; grid-template-columns: 1fr 1fr; }
 .field { margin-bottom: 14px; min-width: 0; }

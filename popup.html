@@ -20,6 +20,7 @@
   <section id="setup" hidden>
     <form id="keyForm">
       <label id="apiKeyLabel" for="apiKey">DeepSeek API Key</label>
+      <p id="keyRejected" class="warning" hidden>已保存的 Key 被服务拒绝（可能已失效或填错），请换一个新的 Key。</p>
       <input id="apiKey" type="password" required autocomplete="off" spellcheck="false" placeholder="sk-…">
       <button class="primary" type="submit" disabled>保存</button>
     </form>
