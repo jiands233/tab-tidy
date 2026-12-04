@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { requestTabGroups } from '../src/ai.js';
+import { requestTabGroups, verifyApiKey } from '../src/ai.js';
 import { runOrganizeWorkflow } from '../src/workflow.js';
 
 test('sends only the approved tab metadata to DeepSeek and parses JSON output', async () => {
@@ -229,4 +229,26 @@ test('Anthropic requests time out while reading a stalled body and abort the req
     },
   }), error => error.code === 'AI_TIMEOUT');
   assert.equal(signal.aborted, true);
+});
+
+test('verifies keys with each provider\'s auth header and never sends a dummy credential', async () => {
+  const calls = [];
+  const fetchImpl = async (url, init) => { calls.push({ url, headers: init.headers }); return { ok: true, status: 200 }; };
+  assert.deepEqual(await verifyApiKey({ provider: 'anthropic', model: 'm', apiKey: 'a-key' }, { fetchImpl }), { verified: true });
+  assert.equal(calls[0].url, 'https://api.anthropic.com/v1/models');
+  assert.equal(calls[0].headers['x-api-key'], 'a-key');
+  assert.equal(calls[0].headers.Authorization, undefined);
+  await verifyApiKey({ provider: 'openai', baseUrl: 'http://127.0.0.1:1234/v1', model: 'm', apiKey: '' }, { fetchImpl });
+  assert.equal(calls[1].url, 'http://127.0.0.1:1234/v1/models');
+  assert.equal(calls[1].headers.Authorization, undefined);
+});
+
+test('key verification rejects only definite auth failures and gives up after the timeout', async () => {
+  const config = { provider: 'deepseek', model: 'deepseek-flash', apiKey: 'k' };
+  for (const status of [401, 403]) {
+    await assert.rejects(verifyApiKey(config, { fetchImpl: async () => ({ ok: false, status }) }), error => error.code === 'AI_AUTH');
+  }
+  assert.deepEqual(await verifyApiKey(config, { fetchImpl: async () => ({ ok: false, status: 404 }) }), { verified: false });
+  const stalled = (_url, { signal }) => new Promise((_, reject) => signal.addEventListener('abort', () => reject(new Error('aborted'))));
+  assert.deepEqual(await verifyApiKey(config, { fetchImpl: stalled, timeoutMs: 10 }), { verified: false });
 });

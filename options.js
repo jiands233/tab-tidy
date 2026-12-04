@@ -33,26 +33,6 @@ for (const [select, choices] of [[apiProvider, API_PROVIDERS], [groupingLanguage
 }
 document.querySelector('#version').textContent = `v${chrome.runtime.getManifest().version}`;
 
-function selectTab(id, focus = false) {
-  for (const tab of document.querySelectorAll('[role=tab]')) {
-    const selected = tab.id === id;
-    tab.setAttribute('aria-selected', String(selected));
-    tab.tabIndex = selected ? 0 : -1;
-    document.getElementById(tab.getAttribute('aria-controls')).hidden = !selected;
-    if (selected && focus) tab.focus();
-    if (selected && id === 'rulesTab') concealKey();
-  }
-}
-for (const tab of document.querySelectorAll('[role=tab]')) {
-  tab.addEventListener('click', () => selectTab(tab.id));
-  tab.addEventListener('keydown', event => {
-    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
-    event.preventDefault();
-    selectTab(event.key === 'Home' ? 'apiTab' : event.key === 'End' ? 'rulesTab' : tab.id === 'apiTab' ? 'rulesTab' : 'apiTab', true);
-  });
-}
-document.querySelector('#nextStep').addEventListener('click', () => selectTab('rulesTab', true));
-
 function selectedApiConfig() {
   return { provider: apiProvider.value, baseUrl: apiBaseUrl.value, model: apiModel.value, apiKey: apiKeyInput.value };
 }
@@ -91,13 +71,12 @@ function updateState() {
   const canReuseKey = config && savedApiStatus?.hasApiKey && sameApiTarget(config, savedApiStatus.apiConfig);
   const optional = config && isLocalApi(config.baseUrl);
   apiKeyInput.required = !canReuseKey && !optional;
-  apiKeyInput.placeholder = canReuseKey ? '留空保留已保存的 Key' : optional ? '本地服务可留空' : '填写此服务的 API Key';
-  savedKey.textContent = canReuseKey ? savedApiStatus.maskedApiKey === '已保存' ? 'Key 已保存' : `已保存：${savedApiStatus.maskedApiKey}` : optional ? '本地服务 · Key 可选' : '尚未保存 Key';
-  document.querySelector('#keyHint').textContent = canReuseKey ? '留空会继续使用已保存的 Key。' : optional ? '本机服务不要求 Key 时，可直接留空。' : 'Key 仅保存在当前设备，切换服务需使用对应的 Key。';
-  document.querySelector('#endpointHint').textContent = apiProvider.value === 'deepseek' ? '使用默认地址，或填写兼容网关地址。' : '可使用官方地址、兼容网关或本机服务地址。';
-  document.querySelector('#modelHint').textContent = apiProvider.value === 'deepseek' ? '可使用 deepseek-flash，或该服务支持的模型。' : '模型名称可在服务商的 API 文档中找到。';
+  apiKeyInput.placeholder = canReuseKey ? '••••••••' : optional ? '可留空' : '粘贴 API Key';
+  savedKey.textContent = canReuseKey ? `已保存 ${savedApiStatus.maskedApiKey === '已保存' ? '' : savedApiStatus.maskedApiKey}`.trim() : optional ? '本地服务可不填' : '未保存';
+  document.querySelector('#keyHint').textContent = canReuseKey ? '留空则继续使用已保存的 Key。' : '';
+  document.querySelector('#modelHint').textContent = apiProvider.value === 'deepseek' ? '默认 deepseek-flash。' : '填写服务商文档中的模型名称。';
   const apiDirty = savedApiStatus && (!config || !sameApiTarget(config, savedApiStatus.apiConfig) || config.model !== savedApiStatus.apiConfig.model || Boolean(config.apiKey));
-  badge('apiState', apiDirty ? '未保存' : savedApiStatus?.isConfigured ? '已保存' : '待配置', apiDirty ? 'dirty' : savedApiStatus?.isConfigured ? 'saved' : 'empty');
+  badge('apiState', apiDirty ? '未保存' : savedApiStatus?.isConfigured ? '已连接' : '未配置', apiDirty ? 'dirty' : savedApiStatus?.isConfigured ? 'saved' : 'empty');
   const settings = normalizeGroupingSettings(savedApiStatus || {});
   const rulesDirty = savedApiStatus && Object.entries(selectedPreferences()).some(([key, value]) => settings[key] !== value);
   badge('rulesState', rulesDirty ? '未保存' : '已保存', rulesDirty ? 'dirty' : 'saved');
@@ -107,8 +86,7 @@ function updateState() {
   clearKey.disabled = !runtimeReady || pending || !canReuseKey;
   clearKey.textContent = confirmClear ? '确认清除' : '清除 Key';
   restyleGroups.disabled = !runtimeReady || pending || !canRestyle;
-  document.querySelector('#restyleHint').textContent = savedApiStatus?.isOrganizing ? '整理进行中，完成后可更新外观。' : canRestyle ? '只更新名字和颜色，不再调用 AI。手动修改的组会保留。' : '暂无可更新的分组。先整理一次，30 分钟内可在这里更新外观。';
-  document.querySelector('#nextStep').hidden = !savedApiStatus?.isConfigured || apiDirty;
+  document.querySelector('#restyleHint').textContent = savedApiStatus?.isOrganizing ? '整理进行中…' : canRestyle ? '保存后把新的命名形式和配色应用到上次整理的分组，不调用 AI。' : '';
 }
 
 apiProvider.addEventListener('change', () => {
@@ -149,10 +127,9 @@ function renderExample() {
     const chip = document.createElement('span');
     chip.className = 'preview-group';
     const hex = GROUPING_COLORS.find(choice => choice.value === color).hex;
-    // Chrome's native group chips are shown as tinted labels in this preview.
-    chip.style.backgroundColor = `${hex}16`;
-    chip.style.color = ['yellow', 'orange'].includes(color) ? '#8b4d00' : hex;
-    chip.style.boxShadow = `inset 0 0 0 1px ${hex}35`;
+    // Mimic Chrome's native group chips: solid color, light text (dark on yellow/orange).
+    chip.style.backgroundColor = hex;
+    chip.style.color = ['yellow', 'orange'].includes(color) ? '#1f1f1f' : '#fff';
     chip.textContent = formatGroupTitle(groupingStyle.value === 'concise' ? titles[index].split(' · ')[1] : titles[index], category, groupingStyle.value);
     preview.append(chip);
   }
@@ -218,17 +195,17 @@ form.addEventListener('submit', async event => {
     concealKey();
     confirmClear = false;
     await render({ updateApi: true });
-    show('API 配置已保存。', 'success');
+    show('已保存。', 'success');
   } catch (error) { show(error.message); }
-  finally { await finish(saveApi, '保存 API 配置'); }
+  finally { await finish(saveApi, '保存'); }
 });
 savePreferences.addEventListener('click', async () => {
   if (!runtimeReady || pending) return;
   show('', 'neutral', 'rules');
   begin(savePreferences, '正在保存…');
-  try { await saveRules(); show('分组规则已保存。', 'success', 'rules'); }
+  try { await saveRules(); show('已保存。', 'success', 'rules'); }
   catch (error) { show(error.message, 'error', 'rules'); }
-  finally { await finish(savePreferences, '保存分组规则'); }
+  finally { await finish(savePreferences, '保存'); }
 });
 restyleGroups.addEventListener('click', async () => {
   if (!runtimeReady || !canRestyle || pending) return;
@@ -237,9 +214,9 @@ restyleGroups.addEventListener('click', async () => {
   try {
     await saveRules();
     const outcome = await request({ type: 'restyleLastGroups' });
-    show(`外观已更新 ${outcome.updatedGroups} 组 · 跳过 ${outcome.skippedGroups} 组。`, 'success', 'rules');
+    show(`已更新 ${outcome.updatedGroups} 组${outcome.skippedGroups ? `，跳过 ${outcome.skippedGroups} 组（已手动修改）` : ''}。`, 'success', 'rules');
   } catch (error) { show(error.message, 'error', 'rules'); }
-  finally { await finish(restyleGroups, '保存并更新上次分组的外观'); }
+  finally { await finish(restyleGroups, '应用到上次分组'); }
 });
 clearKey.addEventListener('click', async () => {
   if (pending || clearKey.disabled) return;

@@ -1,4 +1,4 @@
-import { requestTabGroups } from './ai.js';
+import { requestTabGroups, verifyApiKey } from './ai.js';
 import { OrganizerError } from './errors.js';
 import { applyOrganizePlan, finalizeUndoSnapshot, undoOrganize } from './organizer.js';
 import {
@@ -224,6 +224,7 @@ async function handleMessage(message) {
       const previous = readApiConfig(await chrome.storage.local.get([API_CONFIG_KEY, LEGACY_API_KEY]));
       const config = prepareApiConfig(message.config, previous);
       await requireApiPermission(config);
+      await verifyApiKey(config);
       await chrome.storage.local.set({ [API_CONFIG_KEY]: config });
       await chrome.storage.local.remove(LEGACY_API_KEY);
       return getStatus();
@@ -234,6 +235,7 @@ async function handleMessage(message) {
       if (!apiKey) throw new Error('请输入 API Key。');
       const config = validateApiConfig({ ...previous, apiKey });
       await requireApiPermission(config);
+      await verifyApiKey(config);
       await chrome.storage.local.set({ [API_CONFIG_KEY]: config });
       await chrome.storage.local.remove(LEGACY_API_KEY);
       return getStatus();

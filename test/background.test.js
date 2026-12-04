@@ -5,6 +5,13 @@ let listener;
 let values;
 let permissions;
 let tabQueries;
+let fetchCalls;
+let fetchResponse;
+globalThis.fetch = async (url, init) => {
+  fetchCalls.push({ url, init });
+  if (fetchResponse instanceof Error) throw fetchResponse;
+  return fetchResponse;
+};
 function storage() {
   return {
     get: async keys => Object.fromEntries((typeof keys === 'string' ? [keys] : keys).map(key => [key, values[key]])),
@@ -23,6 +30,8 @@ function reset(initial = {}) {
   values = structuredClone(initial);
   permissions = new Set(['https://api.deepseek.com/*']);
   tabQueries = 0;
+  fetchCalls = [];
+  fetchResponse = { ok: true, status: 200 };
 }
 function message(input) {
   return new Promise(resolve => listener(input, {}, resolve));
@@ -94,4 +103,32 @@ test('local models without a key are configured and keep their selected provider
   assert.equal(response.data.isConfigured, true);
   assert.equal(response.data.hasApiKey, false);
   assert.equal(response.data.apiKeyOptional, true);
+});
+
+test('saving rejects a key the service reports as invalid', async () => {
+  reset();
+  fetchResponse = { ok: false, status: 401 };
+  const response = await message({ type: 'saveApiConfig', config: {
+    provider: 'deepseek', baseUrl: 'https://api.deepseek.com', model: 'deepseek-flash', apiKey: 'bad-key',
+  } });
+  assert.equal(response.ok, false);
+  assert.equal(response.code, 'AI_AUTH');
+  assert.equal(values.aiConfig, undefined);
+  assert.equal(fetchCalls[0].url, 'https://api.deepseek.com/models');
+  assert.equal(fetchCalls[0].init.headers.Authorization, 'Bearer bad-key');
+  assert.equal(JSON.stringify(response).includes('bad-key'), false);
+
+  const quick = await message({ type: 'saveApiKey', apiKey: 'bad-key' });
+  assert.equal(quick.code, 'AI_AUTH');
+  assert.equal(values.aiConfig, undefined);
+});
+
+test('saving still succeeds when the key check is inconclusive', async () => {
+  for (const outcome of [{ ok: false, status: 404 }, { ok: false, status: 500 }, new TypeError('network down')]) {
+    reset();
+    fetchResponse = outcome;
+    const response = await message({ type: 'saveApiKey', apiKey: 'good-key' });
+    assert.equal(response.ok, true);
+    assert.equal(values.aiConfig.apiKey, 'good-key');
+  }
 });

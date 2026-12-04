@@ -24,21 +24,21 @@
 
 **Tab Tidy** is a Chrome extension supporting DeepSeek, OpenAI-compatible APIs, and Anthropic APIs. It groups web tabs in your current window by topic, removes duplicate pages, and lets you undo the result. Groups appear directly in Chrome's native tab bar.
 
-Current source version: **v1.4.3**. Requires **Chrome 102+** and an **API key for your chosen service**; local services can omit the key. The extension calls your configured API directly, with no application proxy server.
+Current source version: **v1.5.0**. Requires **Chrome 102+** and an **API key for your chosen service**; local services can omit the key. The extension calls your configured API directly, with no application proxy server.
 
 ## Quick start
 
 1. [Download the v1.4.1 extension ZIP](https://github.com/jiands233/tab-tidy/releases/download/v1.4.1/tab-tidy-v1.4.1.zip) and extract it, or clone this repository.
 2. Open `chrome://extensions` and enable **Developer mode**.
 3. Click **Load unpacked** and choose the folder containing `manifest.json`.
-4. Open Tab Tidy from the Chrome toolbar. For the default DeepSeek service, enter your key and click **保存并开始使用** (Save and get started). For another service, click **选择其他 AI 服务** (Choose another AI service).
-5. Switch to the window you want to organize and click **开始整理** (Organize).
+4. Open Tab Tidy from the Chrome toolbar. For the default DeepSeek service, enter your key and click **保存** (Save); the key is verified first. For another service, click **使用其他 AI 服务** (Use another AI service).
+5. Switch to the window you want to organize and click **整理** (Organize).
 
 By default, only **unpinned, ungrouped HTTP/HTTPS tabs in the current window** are processed. Pinned tabs, existing groups, and internal browser pages are preserved.
 
 ## Configure an AI service
 
-Open **设置 → AI 服务** (Settings → AI service), choose the API type, enter its base URL, model name, and key, then click **保存 API 配置** (Save API configuration).
+Open **设置** (Settings); in the **AI 服务** (AI service) section, choose the API type, enter its base URL, model name, and key, then click **保存** (Save). The key is checked with the service first; an invalid key is not saved.
 
 | API type | Example base URL | Request format |
 | --- | --- | --- |
@@ -65,7 +65,7 @@ Example names: `🤖 AI · Safety Research`, `💻 Development · Shell Basics`,
 
 ## Grouping preferences
 
-Open **设置** (Settings) at the top right of the popup, then click **保存分组规则** (Save grouping rules) after making changes.
+Open **设置** (Settings) at the top right of the popup, adjust the **分组** (Grouping) section, and click **保存** (Save).
 
 | Setting | Options |
 | --- | --- |
@@ -96,9 +96,9 @@ Chrome supports nine preset group colors. Their appearance depends on the browse
 
 </details>
 
-**Update appearance only:** Click **保存并更新上次分组的外观** (Save and update the last run's appearance) in Settings within 30 minutes of a run. This updates the groups it created without another AI call. Groups whose names, colors, or members you changed manually are skipped.
+**Update appearance only:** Click **应用到上次分组** (Apply to last groups) in Settings within 30 minutes of a run. This updates the groups it created without another AI call. Groups whose names, colors, or members you changed manually are skipped.
 
-**Reclassify existing groups:** Enable **重整已有标签组** (Regroup existing tab groups) in the popup before organizing. Unpinned web tabs in existing groups will also be deduplicated and classified. The switch is off by default and applies only to the current popup session.
+**Reclassify existing groups:** Check **包括已有分组** (Include existing groups) in the popup before organizing. Unpinned web tabs in existing groups will also be deduplicated and classified. The switch is off by default and applies only to the current popup session.
 
 ## Privacy and permissions
 
@@ -121,7 +121,7 @@ Chrome supports nine preset group colors. Their appearance depends on the browse
 
 ## Frequently asked questions
 
-**How do I undo?** Click **撤销本次整理** (Undo this run) in the popup within 30 minutes. Undo restores group members, names, colors, and collapsed states, and reopens duplicates closed by that run. Tabs changed manually afterwards are skipped. If an original group was deleted, its restored internal ID may differ.
+**How do I undo?** Click **撤销** (Undo) in the popup within 30 minutes. Undo restores group members, names, colors, and collapsed states, and reopens duplicates closed by that run. Tabs changed manually afterwards are skipped. If an original group was deleted, its restored internal ID may differ.
 
 **What if a request fails?** Organization is not applied when the AI service times out or returns invalid or truncated output. You can keep switching or moving tabs while waiting; the run is cancelled only if a target tab is closed, pinned, moved to another window, or navigated, or if you switched to a duplicate that would be closed. Repeated clicks cannot start concurrent runs. DeepSeek defaults to `deepseek-flash` with thinking disabled; other services use your configured model. Waiting time depends on the network, service load, and number of tabs.
 
@@ -149,6 +149,15 @@ zip -r tab-tidy.zip manifest.json popup.html popup.css popup.js options.html opt
 ```
 
 Creating the ZIP does not upload or publish it to the store.
+
+</details>
+
+<details>
+<summary>What's new in v1.5.0</summary>
+
+- Simpler redesigned popup and settings: settings is a single page; the popup keeps only the count, a switch, Organize, and Undo.
+- API keys are verified with the service when saved, so an invalid key is reported immediately instead of failing at organize time.
+- Popup errors such as an invalid key or missing permission link straight to Settings.
 
 </details>
 
