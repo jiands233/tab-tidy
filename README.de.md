@@ -24,7 +24,7 @@
 
 **Tab Tidy** ist eine Chrome-Erweiterung mit Unterstützung für DeepSeek, OpenAI-kompatible APIs und Anthropic APIs. Sie gruppiert Web-Tabs im aktuellen Fenster nach Themen, entfernt doppelte Seiten und ermöglicht das Rückgängigmachen. Die Gruppen erscheinen direkt in der nativen Tab-Leiste von Chrome.
 
-Aktuelle Quellcodeversion: **v1.5.0**. Erforderlich sind **Chrome 102+** und ein **API-Key des gewählten Dienstes**; bei lokalen Diensten kann der Key entfallen. Die Erweiterung ruft die konfigurierte API direkt auf, ohne eigenen Proxyserver.
+Aktuelle Quellcodeversion: **v1.5.1**. Erforderlich sind **Chrome 102+** und ein **API-Key des gewählten Dienstes**; bei lokalen Diensten kann der Key entfallen. Die Erweiterung ruft die konfigurierte API direkt auf, ohne eigenen Proxyserver.
 
 ## Schnellstart
 
@@ -149,6 +149,14 @@ zip -r tab-tidy.zip manifest.json popup.html popup.css popup.js options.html opt
 ```
 
 Das Erstellen der ZIP-Datei lädt sie nicht automatisch in den Store hoch und veröffentlicht sie nicht.
+
+</details>
+
+<details>
+<summary>Neu in v1.5.1</summary>
+
+- Neues Logo: drei Tabs über einer Tabgruppen-Leiste, gut sichtbar auf hellen und dunklen Symbolleisten.
+- Lehnt der Dienst einen gespeicherten Key ab, kehrt das Popup zur Key-Eingabe zurück und nennt den Grund; die Einstellungen zeigen „Key 无效“ (ungültiger Key).
 
 </details>
 

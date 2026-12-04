@@ -23,6 +23,8 @@ const STORAGE_KEYS = {
   groupingStyle: 'groupingStyle',
   groupingPalette: 'groupingPalette',
   groupingColor: 'groupingColor',
+  // Set when the service rejects the saved key during organize; cleared whenever a key is saved or cleared.
+  keyRejected: 'apiKeyRejected',
 };
 
 function chromeApi() {
@@ -193,6 +195,7 @@ async function getStatus() {
     STORAGE_KEYS.groupingStyle,
     STORAGE_KEYS.groupingPalette,
     STORAGE_KEYS.groupingColor,
+    STORAGE_KEYS.keyRejected,
   ]);
   let snapshot = values[STORAGE_KEYS.snapshot];
   if (snapshot && !isUndoSnapshotActive(snapshot)) {
@@ -203,7 +206,8 @@ async function getStatus() {
   return {
     runtimeVersion: chrome.runtime.getManifest().version,
     apiConfig: { provider: config.provider, baseUrl: config.baseUrl, model: config.model },
-    isConfigured: isApiConfigured(config),
+    isConfigured: isApiConfigured(config) && !values[STORAGE_KEYS.keyRejected],
+    keyRejected: Boolean(values[STORAGE_KEYS.keyRejected]),
     apiKeyOptional: isLocalApi(config.baseUrl),
     hasApiKey: Boolean(config.apiKey),
     maskedApiKey: config.apiKey ? maskKey(config.apiKey) : null,
@@ -226,7 +230,7 @@ async function handleMessage(message) {
       await requireApiPermission(config);
       await verifyApiKey(config);
       await chrome.storage.local.set({ [API_CONFIG_KEY]: config });
-      await chrome.storage.local.remove(LEGACY_API_KEY);
+      await chrome.storage.local.remove([LEGACY_API_KEY, STORAGE_KEYS.keyRejected]);
       return getStatus();
     }
     case 'saveApiKey': {
@@ -237,13 +241,13 @@ async function handleMessage(message) {
       await requireApiPermission(config);
       await verifyApiKey(config);
       await chrome.storage.local.set({ [API_CONFIG_KEY]: config });
-      await chrome.storage.local.remove(LEGACY_API_KEY);
+      await chrome.storage.local.remove([LEGACY_API_KEY, STORAGE_KEYS.keyRejected]);
       return getStatus();
     }
     case 'clearApiKey': {
       const previous = readApiConfig(await chrome.storage.local.get([API_CONFIG_KEY, LEGACY_API_KEY]));
       await chrome.storage.local.set({ [API_CONFIG_KEY]: { ...previous, apiKey: '' } });
-      await chrome.storage.local.remove(LEGACY_API_KEY);
+      await chrome.storage.local.remove([LEGACY_API_KEY, STORAGE_KEYS.keyRejected]);
       return getStatus();
     }
     case 'savePreferences': {
@@ -264,7 +268,15 @@ async function handleMessage(message) {
       return getStatus();
     }
     case 'organize':
-      return organizeCurrentWindow({ includeGrouped: message.includeGrouped === true });
+      try {
+        return await organizeCurrentWindow({ includeGrouped: message.includeGrouped === true });
+      } catch (error) {
+        // A key that worked before can be revoked; send the user back to key entry instead of a dead end.
+        if (error instanceof OrganizerError && error.code === 'AI_AUTH') {
+          await chrome.storage.local.set({ [STORAGE_KEYS.keyRejected]: true }).catch(() => {});
+        }
+        throw error;
+      }
     case 'restyleLastGroups':
       return restyleLastGroups();
     case 'undo':

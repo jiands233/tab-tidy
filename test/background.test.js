@@ -5,6 +5,7 @@ let listener;
 let values;
 let permissions;
 let tabQueries;
+let windowTabs = [];
 let fetchCalls;
 let fetchResponse;
 globalThis.fetch = async (url, init) => {
@@ -23,13 +24,15 @@ globalThis.chrome = {
   runtime: { getManifest: () => ({ version: '1.4.0' }), onMessage: { addListener: fn => { listener = fn; } } },
   storage: { local: storage(), session: storage() },
   permissions: { contains: async ({ origins }) => origins.every(origin => permissions.has(origin)) },
-  tabs: { query: async () => { tabQueries++; return []; } },
+  tabs: { query: async () => { tabQueries++; return windowTabs; } },
+  i18n: { getUILanguage: () => 'zh-CN' },
 };
 await import('../src/background.js');
 function reset(initial = {}) {
   values = structuredClone(initial);
   permissions = new Set(['https://api.deepseek.com/*']);
   tabQueries = 0;
+  windowTabs = [];
   fetchCalls = [];
   fetchResponse = { ok: true, status: 200 };
 }
@@ -131,4 +134,22 @@ test('saving still succeeds when the key check is inconclusive', async () => {
     assert.equal(response.ok, true);
     assert.equal(values.aiConfig.apiKey, 'good-key');
   }
+});
+
+test('a key rejected while organizing sends the popup back to key entry until a new key is saved', async () => {
+  reset({ aiConfig: { provider: 'deepseek', baseUrl: 'https://api.deepseek.com', model: 'deepseek-flash', apiKey: 'revoked-key' } });
+  windowTabs = [1, 2].map((id, index) => ({ id, index, windowId: 1, url: `https://example.com/${id}`, title: `Page ${id}`, pinned: false, groupId: -1 }));
+  fetchResponse = { ok: false, status: 401 };
+  const failed = await message({ type: 'organize' });
+  assert.equal(failed.code, 'AI_AUTH');
+  const status = (await message({ type: 'getStatus' })).data;
+  assert.equal(status.keyRejected, true);
+  assert.equal(status.isConfigured, false);
+  assert.equal(values.activeOrganizeOperation, undefined);
+
+  fetchResponse = { ok: true, status: 200 };
+  const saved = await message({ type: 'saveApiKey', apiKey: 'fresh-key' });
+  assert.equal(saved.ok, true);
+  assert.equal(saved.data.keyRejected, false);
+  assert.equal(saved.data.isConfigured, true);
 });

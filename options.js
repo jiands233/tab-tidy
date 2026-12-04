@@ -73,10 +73,11 @@ function updateState() {
   apiKeyInput.required = !canReuseKey && !optional;
   apiKeyInput.placeholder = canReuseKey ? '••••••••' : optional ? '可留空' : '粘贴 API Key';
   savedKey.textContent = canReuseKey ? `已保存 ${savedApiStatus.maskedApiKey === '已保存' ? '' : savedApiStatus.maskedApiKey}`.trim() : optional ? '本地服务可不填' : '未保存';
-  document.querySelector('#keyHint').textContent = canReuseKey ? '留空则继续使用已保存的 Key。' : '';
+  document.querySelector('#keyHint').textContent = savedApiStatus?.keyRejected && canReuseKey ? '已保存的 Key 被服务拒绝，请粘贴新的 Key 后保存。' : canReuseKey ? '留空则继续使用已保存的 Key。' : '';
   document.querySelector('#modelHint').textContent = apiProvider.value === 'deepseek' ? '默认 deepseek-flash。' : '填写服务商文档中的模型名称。';
   const apiDirty = savedApiStatus && (!config || !sameApiTarget(config, savedApiStatus.apiConfig) || config.model !== savedApiStatus.apiConfig.model || Boolean(config.apiKey));
-  badge('apiState', apiDirty ? '未保存' : savedApiStatus?.isConfigured ? '已连接' : '未配置', apiDirty ? 'dirty' : savedApiStatus?.isConfigured ? 'saved' : 'empty');
+  const rejected = savedApiStatus?.keyRejected && !apiDirty;
+  badge('apiState', apiDirty ? '未保存' : rejected ? 'Key 无效' : savedApiStatus?.isConfigured ? '已连接' : '未配置', apiDirty ? 'dirty' : rejected ? 'error' : savedApiStatus?.isConfigured ? 'saved' : 'empty');
   const settings = normalizeGroupingSettings(savedApiStatus || {});
   const rulesDirty = savedApiStatus && Object.entries(selectedPreferences()).some(([key, value]) => settings[key] !== value);
   badge('rulesState', rulesDirty ? '未保存' : '已保存', rulesDirty ? 'dirty' : 'saved');

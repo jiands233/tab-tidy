@@ -35,6 +35,7 @@ input[type=password]:focus { border-color: var(--text); outline: none; }
 .link { background: none; border: 0; color: var(--muted); font-size: 12px; padding: 0; text-decoration: underline; text-underline-offset: 2px; }
 .link:hover { color: var(--text); }
 #configureApi { margin-top: 10px; }
+.warning { background: #fbeceb; border-radius: 6px; color: var(--danger); font-size: 12px; margin: 0 0 8px; padding: 6px 8px; }
 
 .count { margin: 0 0 10px; }
 .count strong { font-size: 22px; font-weight: 600; margin-right: 2px; }

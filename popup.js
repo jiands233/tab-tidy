@@ -104,6 +104,7 @@ async function render() {
   const quickSetup = Boolean(status.apiConfig?.model || provider.model);
   keyForm.hidden = !quickSetup;
   $('#apiKeyLabel').textContent = `${provider.label} API Key`;
+  $('#keyRejected').hidden = !status.keyRejected;
   keyForm.querySelector('button').disabled = busy || !runtimeReady;
   $('#configureApi').textContent = quickSetup ? '使用其他 AI 服务' : '配置 AI 服务';
 
@@ -122,7 +123,7 @@ async function render() {
   if (!runtimeReady) setFeedback('扩展已更新，请在扩展管理页重新加载。');
 }
 
-async function run(message, onDone) {
+async function run(message, onDone, onError = showError) {
   if (pending || status?.isOrganizing) return;
   pending = true;
   setFeedback();
@@ -133,7 +134,7 @@ async function run(message, onDone) {
   try {
     onDone(await request(message));
   } catch (error) {
-    showError(error);
+    onError(error);
   } finally {
     pending = false;
     await render().catch(showError);
@@ -144,6 +145,10 @@ function organize() {
   return run({ type: 'organize', includeGrouped: includeGrouped.checked }, operation => {
     if (operation.groupCount === 0 && operation.duplicateCount === 0) setFeedback(operation.message, 'neutral');
     else if (operation.undoUnavailable) setFeedback(operation.message);
+  }, error => {
+    // The background marks the key as rejected; the popup switches to key entry, which explains it.
+    if (error.code === 'AI_AUTH') setFeedback();
+    else showError(error);
   });
 }
 
