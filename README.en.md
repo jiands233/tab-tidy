@@ -24,11 +24,11 @@
 
 **Tab Tidy** is a Chrome extension supporting DeepSeek, OpenAI-compatible APIs, and Anthropic APIs. It groups web tabs in your current window by topic, removes duplicate pages, and lets you undo the result. Groups appear directly in Chrome's native tab bar.
 
-Current source version: **v1.5.1**. Requires **Chrome 102+** and an **API key for your chosen service**; local services can omit the key. The extension calls your configured API directly, with no application proxy server.
+Current version: **v1.5.1** ([all releases](https://github.com/jiands233/tab-tidy/releases)). Requires **Chrome 102+** and an **API key for your chosen service**; local services can omit the key. The extension calls your configured API directly, with no application proxy server.
 
 ## Quick start
 
-1. [Download the v1.4.1 extension ZIP](https://github.com/jiands233/tab-tidy/releases/download/v1.4.1/tab-tidy-v1.4.1.zip) and extract it, or clone this repository.
+1. [Download the v1.5.1 extension ZIP](https://github.com/jiands233/tab-tidy/releases/download/v1.5.1/tab-tidy-v1.5.1.zip) and extract it, or clone this repository.
 2. Open `chrome://extensions` and enable **Developer mode**.
 3. Click **Load unpacked** and choose the folder containing `manifest.json`.
 4. Open Tab Tidy from the Chrome toolbar. For the default DeepSeek service, enter your key and click **保存** (Save); the key is verified first. For another service, click **使用其他 AI 服务** (Use another AI service).
@@ -46,7 +46,7 @@ Open **设置** (Settings); in the **AI 服务** (AI service) section, choose th
 | OpenAI-compatible | `https://api.openai.com/v1` or a compatible service URL | `POST /chat/completions`, Bearer authentication |
 | Anthropic | `https://api.anthropic.com/v1` or a compatible service URL | `POST /messages`, `x-api-key` authentication |
 
-Enter a model name that your service supports; the extension does not guess or fetch model lists. The base URL can include `/v1` or a gateway path prefix; full endpoint URLs are also accepted. Only these two protocols are supported, not the OpenAI Responses API.
+Enter a model name that your service supports; the extension does not guess it. When you save, it calls `/models` once to verify the key (no tokens used): only a definite 401/403 blocks saving; gateways without that endpoint or temporary network errors still save. The base URL can include `/v1` or a gateway path prefix; full endpoint URLs are also accepted. Only these two protocols are supported, not the OpenAI Responses API.
 
 Remote URLs require HTTPS. Local services at `http://localhost:port/v1` or `http://127.0.0.1:port/v1` may use HTTP and omit the key. When saving a custom service, Chrome requests access to that host as needed; denying access leaves the configuration unchanged. A blank key retains the saved key only for the same protocol and base URL. Changing either requires the matching key. Existing DeepSeek settings remain compatible.
 
@@ -125,7 +125,9 @@ Chrome supports nine preset group colors. Their appearance depends on the browse
 
 **What if a request fails?** Organization is not applied when the AI service times out or returns invalid or truncated output. You can keep switching or moving tabs while waiting; the run is cancelled only if a target tab is closed, pinned, moved to another window, or navigated, or if you switched to a duplicate that would be closed. Repeated clicks cannot start concurrent runs. DeepSeek defaults to `deepseek-flash` with thinking disabled; other services use your configured model. Waiting time depends on the network, service load, and number of tabs.
 
-**How do I update?** Update the source in the original extension folder, reload the extension at `chrome://extensions`, and reopen the popup or Settings. Your key and preferences remain in the same Chrome profile; uninstalling and reinstalling may remove them. Source and Chrome Web Store releases are separate: updating GitHub does not publish a store update.
+**How do I update?** Download the new ZIP and extract it over the original extension folder (or `git pull` in your clone), reload the extension at `chrome://extensions`, and reopen the popup or Settings. Your key and preferences remain in the same Chrome profile; uninstalling and reinstalling may remove them. Source and Chrome Web Store releases are separate: updating GitHub does not publish a store update.
+
+**What if it says the API key is invalid?** The service rejected the key (mistyped, deleted, or expired). The popup returns to key entry; create a new key in your provider's dashboard and save it. An invalid key is reported on save and is not stored. For DeepSeek, also check that your account has credit.
 
 **Is the interface available in three languages?** The current extension interface is Chinese. The language links above switch the documentation; the naming-language setting controls generated group names.
 
@@ -137,18 +139,20 @@ Use a Node.js version that supports `node --test`. No npm dependencies or build 
 npm test
 ```
 
-Entry points: [grouping rules](src/settings.js) · [appearance](src/appearance.js) · [organization and undo](src/organizer.js) · [API configuration](src/ai-config.js) · [model requests](src/ai.js) · [tests](test/). Automated tests cover deduplication, response validation, palettes, regrouping, concurrency protection, and undo. Model responses are mocked; these tests do not measure live API latency or classification quality.
+Entry points: [grouping rules](src/settings.js) · [appearance](src/appearance.js) · [organization and undo](src/organizer.js) · [API configuration](src/ai-config.js) · [model requests](src/ai.js) · [tests](test/). Automated tests cover deduplication, response validation, key verification, palettes, regrouping, concurrency protection, and undo. Model responses are mocked; these tests do not measure live API latency or classification quality.
 
 <details>
-<summary>Create a Chrome Web Store upload package</summary>
+<summary>Packaging and icons</summary>
 
-Run from the repository root. The ZIP root must contain `manifest.json` directly:
+Run from the repository root. `git archive` packs only committed files, and the ZIP root contains `manifest.json` directly, as required for GitHub releases and the Chrome Web Store:
 
 ```bash
-zip -r tab-tidy.zip manifest.json popup.html popup.css popup.js options.html options.css options.js assets src
+git archive --format=zip -o tab-tidy.zip HEAD manifest.json popup.html popup.css popup.js options.html options.css options.js assets src
 ```
 
 Creating the ZIP does not upload or publish it to the store.
+
+Icon sources are `assets/icon.svg` (48 and 128 px) plus `assets/icon-16.svg` and `assets/icon-32.svg`, hand-tuned for small sizes. After editing them, run `node scripts/export-icons.mjs` to regenerate all PNGs with your local Chrome.
 
 </details>
 
