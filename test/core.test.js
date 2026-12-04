@@ -7,11 +7,33 @@ import {
   validateModelGroups,
 } from '../src/core.js';
 
-test('normalizes tracking parameters while preserving business query parameters', () => {
+test('normalizes tracking parameters while preserving business query parameters and fragments', () => {
   assert.equal(
     normalizeUrl('https://example.com/report/?b=2&utm_source=newsletter&a=1#summary'),
-    'https://example.com/report?a=1&b=2',
+    'https://example.com/report?a=1&b=2#summary',
   );
+});
+
+test('does not treat hash-routed pages as duplicates', () => {
+  for (const [first, second] of [
+    ['https://mail.google.com/mail/u/0/#inbox', 'https://mail.google.com/mail/u/0/#sent'],
+    ['https://example.com/app/#/settings', 'https://example.com/app/#/dashboard'],
+  ]) {
+    const plan = buildOrganizePlan([
+      { id: 1, index: 0, url: first, title: 'A', active: false, pinned: false, groupId: -1 },
+      { id: 2, index: 1, url: second, title: 'B', active: false, pinned: false, groupId: -1 },
+    ]);
+    assert.deepEqual(plan.duplicateTabIds, []);
+    assert.deepEqual(plan.aiTabs.map(tab => tab.tabId), [1, 2]);
+  }
+});
+
+test('still treats identical fragments that differ only by tracking parameters as duplicates', () => {
+  const plan = buildOrganizePlan([
+    { id: 1, index: 0, url: 'https://example.com/app?utm_source=x#/settings', title: 'A', active: false, pinned: false, groupId: -1 },
+    { id: 2, index: 1, url: 'https://example.com/app#/settings', title: 'A', active: true, pinned: false, groupId: -1 },
+  ]);
+  assert.deepEqual(plan.duplicateTabIds, [1]);
 });
 
 test('builds a plan that leaves pinned and existing groups untouched', () => {

@@ -23,7 +23,8 @@ export function normalizeUrl(rawUrl) {
   const search = new URLSearchParams(parameters).toString();
   const pathname = url.pathname.length > 1 ? url.pathname.replace(/\/+$/, '') : '';
 
-  return `${url.origin}${pathname}${search ? `?${search}` : ''}`;
+  // Keep the fragment: many web apps route by hash (#inbox vs #sent), so dropping it would close distinct pages.
+  return `${url.origin}${pathname}${search ? `?${search}` : ''}${url.hash}`;
 }
 
 function toAiTab(tab) {

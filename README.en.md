@@ -24,7 +24,7 @@
 
 **Tab Tidy** is a Chrome extension supporting DeepSeek, OpenAI-compatible APIs, and Anthropic APIs. It groups web tabs in your current window by topic, removes duplicate pages, and lets you undo the result. Groups appear directly in Chrome's native tab bar.
 
-Current source version: **v1.4.1**. Requires **Chrome 102+** and an **API key for your chosen service**; local services can omit the key. The extension calls your configured API directly, with no application proxy server.
+Current source version: **v1.4.2**. Requires **Chrome 102+** and an **API key for your chosen service**; local services can omit the key. The extension calls your configured API directly, with no application proxy server.
 
 ## Quick start
 
@@ -55,7 +55,7 @@ Remote URLs require HTTPS. Local services at `http://localhost:port/v1` or `http
 | Feature | What to expect |
 | --- | --- |
 | Topic grouping | Brings pages for the same task together across websites in native Chrome groups |
-| Duplicate cleanup | Normalizes URLs before deduplication, preferring the active tab |
+| Duplicate cleanup | Compares full URLs after removing tracking parameters (the `#` fragment is kept, so `#inbox` and `#sent` are not duplicates), preferring the active tab |
 | Custom names | Follows the content language or uses one of eight specified languages; supports concise, hierarchical, and emoji names |
 | Color preferences | Ten palette options with a settings preview; grey and blue are the default for new users |
 | Optional regrouping | Reclassifies, splits, merges, and renames existing groups; off by default |
@@ -123,7 +123,7 @@ Chrome supports nine preset group colors. Their appearance depends on the browse
 
 **How do I undo?** Click **撤销本次整理** (Undo this run) in the popup within 30 minutes. Undo restores group members, names, colors, and collapsed states, and reopens duplicates closed by that run. Tabs changed manually afterwards are skipped. If an original group was deleted, its restored internal ID may differ.
 
-**What if a request fails?** Organization is not applied when the AI service times out or returns invalid or truncated output. Tab-state changes are checked before applying a result, and repeated clicks cannot start concurrent runs. DeepSeek defaults to `deepseek-flash` with thinking disabled; other services use your configured model. Waiting time depends on the network, service load, and number of tabs.
+**What if a request fails?** Organization is not applied when the AI service times out or returns invalid or truncated output. You can keep switching or moving tabs while waiting; the run is cancelled only if a target tab is closed, pinned, moved to another window, or navigated, or if you switched to a duplicate that would be closed. Repeated clicks cannot start concurrent runs. DeepSeek defaults to `deepseek-flash` with thinking disabled; other services use your configured model. Waiting time depends on the network, service load, and number of tabs.
 
 **How do I update?** Update the source in the original extension folder, reload the extension at `chrome://extensions`, and reopen the popup or Settings. Your key and preferences remain in the same Chrome profile; uninstalling and reinstalling may remove them. Source and Chrome Web Store releases are separate: updating GitHub does not publish a store update.
 
@@ -149,6 +149,14 @@ zip -r tab-tidy.zip manifest.json popup.html popup.css popup.js options.html opt
 ```
 
 Creating the ZIP does not upload or publish it to the store.
+
+</details>
+
+<details>
+<summary>What's new in v1.4.2</summary>
+
+- Deduplication keeps the URL `#` fragment, so pages distinguished by it (Gmail, single-page apps) are no longer closed by mistake.
+- Switching or moving tabs while waiting for the AI no longer cancels the run; switching to a duplicate that would be closed still does.
 
 </details>
 
