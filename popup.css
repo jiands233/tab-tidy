@@ -1,7 +1,8 @@
 :root { color: #242322; font: 13px/1.5 "PingFang SC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; --accent: #a53245; --muted: #77716c; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-body { background: #faf9f7; margin: 0; width: 368px; max-width: 100vw; }
+/* Chrome sizes extension popups from their content; a vw-based cap collapses the popup to a sliver. */
+body { background: #faf9f7; margin: 0; width: 368px; }
 button, input { font: inherit; }
 button { cursor: pointer; }
 .panel { padding: 20px 22px; }
