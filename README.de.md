@@ -24,7 +24,7 @@
 
 **Tab Tidy** ist eine Chrome-Erweiterung mit Unterstützung für DeepSeek, OpenAI-kompatible APIs und Anthropic APIs. Sie gruppiert Web-Tabs im aktuellen Fenster nach Themen, entfernt doppelte Seiten und ermöglicht das Rückgängigmachen. Die Gruppen erscheinen direkt in der nativen Tab-Leiste von Chrome.
 
-Aktuelle Quellcodeversion: **v1.4.1**. Erforderlich sind **Chrome 102+** und ein **API-Key des gewählten Dienstes**; bei lokalen Diensten kann der Key entfallen. Die Erweiterung ruft die konfigurierte API direkt auf, ohne eigenen Proxyserver.
+Aktuelle Quellcodeversion: **v1.4.2**. Erforderlich sind **Chrome 102+** und ein **API-Key des gewählten Dienstes**; bei lokalen Diensten kann der Key entfallen. Die Erweiterung ruft die konfigurierte API direkt auf, ohne eigenen Proxyserver.
 
 ## Schnellstart
 
@@ -55,7 +55,7 @@ Entfernte Dienste benötigen HTTPS. Lokale Dienste unter `http://localhost:Port/
 | Funktion | Verhalten |
 | --- | --- |
 | Thematisch gruppieren | Seiten zur gleichen Aufgabe werden websiteübergreifend in nativen Chrome-Gruppen zusammengeführt |
-| Duplikate entfernen | URLs werden vor dem Vergleich normalisiert; der aktive Tab wird bevorzugt behalten |
+| Duplikate entfernen | Vollständige URLs werden ohne Tracking-Parameter verglichen (das `#`-Fragment bleibt erhalten, `#inbox` und `#sent` gelten also nicht als Duplikate); der aktive Tab wird bevorzugt behalten |
 | Namen anpassen | Automatische Sprachwahl nach Inhalt oder eine von acht festgelegten Sprachen; kurze Namen, Themenhierarchie und Emoji möglich |
 | Farben wählen | Zehn Farbschemata mit Vorschau; für neue Nutzer sind Grau und Blau voreingestellt |
 | Bestehende Gruppen neu ordnen | Gruppen erneut klassifizieren, aufteilen, zusammenführen und benennen; standardmäßig deaktiviert |
@@ -123,7 +123,7 @@ Chrome unterstützt neun vordefinierte Gruppenfarben. Ihr Aussehen hängt vom Br
 
 **Wie mache ich einen Vorgang rückgängig?** Innerhalb von 30 Minuten im Popup auf **撤销本次整理** (Letzten Vorgang rückgängig machen) klicken. Gruppenmitglieder, Namen, Farben und eingeklappte Zustände werden wiederhergestellt; während dieses Vorgangs geschlossene Duplikate werden erneut geöffnet. Später manuell geänderte Tabs werden übersprungen. Wurde eine ursprüngliche Gruppe gelöscht, kann sich ihre interne ID bei der Wiederherstellung ändern.
 
-**Was passiert bei einem Fehler?** Bei einem KI-Timeout oder ungültigen bzw. abgeschnittenen Antworten wird die Neuordnung nicht angewendet. Vor der Ausführung werden Änderungen am Tabzustand geprüft; wiederholte Klicks starten keine parallelen Vorgänge. DeepSeek verwendet standardmäßig `deepseek-flash` mit deaktiviertem Denkmodus; andere Dienste verwenden das konfigurierte Modell. Die Wartezeit hängt von Netzwerk, Dienstauslastung und Tabanzahl ab.
+**Was passiert bei einem Fehler?** Bei einem KI-Timeout oder ungültigen bzw. abgeschnittenen Antworten wird die Neuordnung nicht angewendet. Während des Wartens können Tabs weiterhin gewechselt oder verschoben werden; abgebrochen wird nur, wenn ein Ziel-Tab geschlossen, angeheftet, in ein anderes Fenster verschoben oder auf eine andere URL navigiert wurde oder wenn zu einem zu schließenden Duplikat gewechselt wurde. Wiederholte Klicks starten keine parallelen Vorgänge. DeepSeek verwendet standardmäßig `deepseek-flash` mit deaktiviertem Denkmodus; andere Dienste verwenden das konfigurierte Modell. Die Wartezeit hängt von Netzwerk, Dienstauslastung und Tabanzahl ab.
 
 **Wie aktualisiere ich die Erweiterung?** Den Quellcode im ursprünglichen Erweiterungsordner aktualisieren, die Erweiterung unter `chrome://extensions` neu laden und Popup oder Einstellungen erneut öffnen. Key und Einstellungen bleiben im selben Chrome-Profil erhalten; bei Deinstallation und Neuinstallation ist das nicht garantiert. Quellcode und Chrome Web Store werden getrennt veröffentlicht: Ein GitHub-Update veröffentlicht kein Store-Update.
 
@@ -149,6 +149,14 @@ zip -r tab-tidy.zip manifest.json popup.html popup.css popup.js options.html opt
 ```
 
 Das Erstellen der ZIP-Datei lädt sie nicht automatisch in den Store hoch und veröffentlicht sie nicht.
+
+</details>
+
+<details>
+<summary>Neu in v1.4.2</summary>
+
+- Beim Entfernen von Duplikaten bleibt das `#`-Fragment der URL erhalten; Seiten, die sich nur darin unterscheiden (Gmail, Single-Page-Apps), werden nicht mehr versehentlich geschlossen.
+- Das Wechseln oder Verschieben von Tabs während des Wartens auf die KI bricht den Vorgang nicht mehr ab; das Wechseln zu einem zu schließenden Duplikat weiterhin schon.
 
 </details>
 
