@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- Hand-tuned for 32px: whole-pixel edges. -->
+  <g fill="#4285f4">
+    <path d="M4 20V10a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v10Z"/>
+    <path d="M13 20V10a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v10Z"/>
+    <path d="M22 20V10a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v10Z"/>
+    <rect x="4" y="22" width="24" height="3" rx="1.5"/>
+  </g>
+</svg>
