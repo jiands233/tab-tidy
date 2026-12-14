@@ -55,7 +55,7 @@ Entfernte Dienste benötigen HTTPS. Lokale Dienste unter `http://localhost:Port/
 | Funktion | Verhalten |
 | --- | --- |
 | Thematisch gruppieren | Seiten zur gleichen Aufgabe werden websiteübergreifend in nativen Chrome-Gruppen zusammengeführt |
-| Duplikate entfernen | Vollständige URLs werden ohne Tracking-Parameter verglichen (das `#`-Fragment bleibt erhalten, `#inbox` und `#sent` gelten also nicht als Duplikate); der aktive Tab wird bevorzugt behalten |
+| Duplikate entfernen | Vollständige URLs werden ohne Tracking-Parameter verglichen (das `#`-Fragment bleibt erhalten, `#inbox` und `#sent` gelten also nicht als Duplikate); der aktive Tab wird bevorzugt behalten; im Popup umschaltbar (standardmäßig aktiviert) |
 | Namen anpassen | Automatische Sprachwahl nach Inhalt oder eine von acht festgelegten Sprachen; kurze Namen, Themenhierarchie und Emoji möglich |
 | Farben wählen | Zehn Farbschemata mit Vorschau; für neue Nutzer sind Grau und Blau voreingestellt |
 | Bestehende Gruppen neu ordnen | Gruppen erneut klassifizieren, aufteilen, zusammenführen und benennen; standardmäßig deaktiviert |
@@ -99,6 +99,8 @@ Chrome unterstützt neun vordefinierte Gruppenfarben. Ihr Aussehen hängt vom Br
 **Nur das Aussehen ändern:** Innerhalb von 30 Minuten nach einem Vorgang in den Einstellungen auf **应用到上次分组** (Auf letzte Gruppen anwenden) klicken. Dafür ist kein weiterer KI-Aufruf nötig. Gruppen mit manuell geänderten Namen, Farben oder Mitgliedern werden übersprungen.
 
 **Bestehende Gruppen neu klassifizieren:** Vor dem Ordnen im Popup **包括已有分组** (Bestehende Gruppen einbeziehen) aktivieren. Dann werden auch nicht angeheftete Web-Tabs bestehender Gruppen auf Duplikate geprüft und klassifiziert. Die Option ist standardmäßig deaktiviert und gilt nur für die aktuelle Popup-Sitzung.
+
+**Doppelte Tabs entfernen:** Im Popup **去重标签页** (Doppelte Tabs entfernen) umschalten (standardmäßig aktiviert; Auswahl wird gespeichert). Wenn deaktiviert, bleiben doppelte Seiten erhalten und werden regulär gruppiert.
 
 ## Datenschutz und Berechtigungen
 

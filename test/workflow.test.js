@@ -125,6 +125,26 @@ test('does not close a duplicate that the user switched to while waiting', async
   assert.equal(applied, false);
 });
 
+test('keeps duplicate tabs for AI grouping and allows switching to them when deduplicateTabs is false', async () => {
+  const withDuplicate = [...tabs,
+    { id: 3, index: 2, windowId: 5, url: 'https://example.com/a?utm_source=x', title: 'A', active: false, pinned: false, groupId: -1 }];
+  let requestedTabIds = null;
+  let appliedPlan = null;
+  await runOrganizeWorkflow({
+    apiKey: 'key',
+    initialTabs: withDuplicate,
+    deduplicateTabs: false,
+    getLiveTabs: async () => [{ ...withDuplicate[0], active: false }, withDuplicate[1], { ...withDuplicate[2], active: true }],
+    requestGroups: async ({ tabs: candidates }) => {
+      requestedTabIds = candidates.map(tab => tab.tabId);
+      return { groups: [{ title: 'Work', tabIds: [1, 2, 3] }] };
+    },
+    apply: async ({ plan }) => { appliedPlan = plan; return {}; },
+  });
+  assert.deepEqual(requestedTabIds, [1, 2, 3]);
+  assert.deepEqual(appliedPlan.duplicateTabIds, []);
+});
+
 test('does not apply when model output contains an unknown tab ID', async () => {
   let applied = false;
   await assert.rejects(

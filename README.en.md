@@ -55,7 +55,7 @@ Remote URLs require HTTPS. Local services at `http://localhost:port/v1` or `http
 | Feature | What to expect |
 | --- | --- |
 | Topic grouping | Brings pages for the same task together across websites in native Chrome groups |
-| Duplicate cleanup | Compares full URLs after removing tracking parameters (the `#` fragment is kept, so `#inbox` and `#sent` are not duplicates), preferring the active tab |
+| Duplicate cleanup | Compares full URLs after removing tracking parameters (the `#` fragment is kept, so `#inbox` and `#sent` are not duplicates), preferring the active tab; toggleable in the popup (on by default) |
 | Custom names | Follows the content language or uses one of eight specified languages; supports concise, hierarchical, and emoji names |
 | Color preferences | Ten palette options with a settings preview; grey and blue are the default for new users |
 | Optional regrouping | Reclassifies, splits, merges, and renames existing groups; off by default |
@@ -99,6 +99,8 @@ Chrome supports nine preset group colors. Their appearance depends on the browse
 **Update appearance only:** Click **应用到上次分组** (Apply to last groups) in Settings within 30 minutes of a run. This updates the groups it created without another AI call. Groups whose names, colors, or members you changed manually are skipped.
 
 **Reclassify existing groups:** Check **包括已有分组** (Include existing groups) in the popup before organizing. Unpinned web tabs in existing groups will also be deduplicated and classified. The switch is off by default and applies only to the current popup session.
+
+**Deduplicate tabs:** Toggle **去重标签页** (Deduplicate tabs) in the popup (on by default; remembered across sessions). When turned off, duplicate pages are kept and sent to AI for grouping as-is.
 
 ## Privacy and permissions
 

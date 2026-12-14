@@ -9,12 +9,15 @@ const result = $('#result');
 const organizeButton = $('#organize');
 const keyForm = $('#keyForm');
 const includeGrouped = $('#includeGrouped');
+const deduplicateTabs = $('#deduplicateTabs');
 // Errors the user can only fix in the settings page get a direct link there.
 const SETTINGS_ERRORS = new Set(['AI_AUTH', 'API_PERMISSION', 'AI_REQUEST_FAILED']);
 let status = null;
 let pending = false;
 let renderSequence = 0;
 let resultSignature = '';
+let deduplicateWriteSeq = 0;
+let pendingDeduplicateWrites = 0;
 
 async function request(message) {
   const response = await chrome.runtime.sendMessage(message);
@@ -82,16 +85,20 @@ function renderResult(lastResult, undoAvailable, disabled, undoExpiresAt) {
 
 async function render() {
   const sequence = ++renderSequence;
+  const writeSeq = deduplicateWriteSeq;
   const [nextStatus, tabs] = await Promise.all([
     request({ type: 'getStatus' }), chrome.tabs.query({ lastFocusedWindow: true }),
   ]);
   if (sequence !== renderSequence) return;
   status = nextStatus;
+  if (pendingDeduplicateWrites === 0 && writeSeq === deduplicateWriteSeq) {
+    deduplicateTabs.checked = status.deduplicateTabs ?? true;
+  }
   const runtimeReady = status.runtimeVersion === chrome.runtime.getManifest().version;
   const busy = pending || status.isOrganizing;
   const provider = API_PROVIDERS.find(entry => entry.value === status.apiConfig?.provider) || API_PROVIDERS[0];
   const isConfigured = status.isConfigured ?? status.hasApiKey;
-  const plan = buildOrganizePlan(tabs, { includeGrouped: includeGrouped.checked });
+  const plan = buildOrganizePlan(tabs, { includeGrouped: includeGrouped.checked, deduplicateTabs: deduplicateTabs.checked });
   const count = plan.aiTabs.length + plan.duplicateTabIds.length;
 
   $('.panel').setAttribute('aria-busy', String(busy));
@@ -113,6 +120,7 @@ async function render() {
     ? (includeGrouped.checked ? '个可整理的网页' : '个未分组的网页')
     : '个标签可整理';
   includeGrouped.disabled = busy || !runtimeReady;
+  deduplicateTabs.disabled = busy || !runtimeReady;
   organizeButton.disabled = busy || !runtimeReady || count === 0;
   organizeButton.textContent = status.isOrganizing || pending ? '整理中…' : '整理';
 
@@ -129,6 +137,7 @@ async function run(message, onDone, onError = showError) {
   setFeedback();
   organizeButton.disabled = true;
   includeGrouped.disabled = true;
+  deduplicateTabs.disabled = true;
   result.querySelector('button')?.setAttribute('disabled', '');
   if (message.type === 'organize') organizeButton.textContent = '整理中…';
   try {
@@ -142,7 +151,7 @@ async function run(message, onDone, onError = showError) {
 }
 
 function organize() {
-  return run({ type: 'organize', includeGrouped: includeGrouped.checked }, operation => {
+  return run({ type: 'organize', includeGrouped: includeGrouped.checked, deduplicateTabs: deduplicateTabs.checked }, operation => {
     if (operation.groupCount === 0 && operation.duplicateCount === 0) setFeedback(operation.message, 'neutral');
     else if (operation.undoUnavailable) setFeedback(operation.message);
   }, error => {
@@ -176,6 +185,21 @@ keyForm.addEventListener('submit', async event => {
 
 organizeButton.addEventListener('click', organize);
 includeGrouped.addEventListener('change', () => { setFeedback(); render().catch(showError); });
+deduplicateTabs.addEventListener('change', async () => {
+  setFeedback();
+  const checked = deduplicateTabs.checked;
+  const seq = ++deduplicateWriteSeq;
+  pendingDeduplicateWrites += 1;
+  try {
+    await request({ type: 'setDeduplicateTabs', deduplicateTabs: checked });
+  } catch (error) {
+    if (seq === deduplicateWriteSeq) deduplicateTabs.checked = !checked;
+    showError(error);
+  } finally {
+    pendingDeduplicateWrites -= 1;
+    if (seq === deduplicateWriteSeq) render().catch(showError);
+  }
+});
 for (const id of ['openSettings', 'configureApi', 'configureReady']) $(`#${id}`).addEventListener('click', openSettings);
 
 // Tab events fire in bursts (e.g. while a page loads); coalesce them into one refresh.

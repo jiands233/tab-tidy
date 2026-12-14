@@ -9,7 +9,7 @@ import {
   stampUndoSnapshot,
 } from './state.js';
 import { runOrganizeWorkflow } from './workflow.js';
-import { normalizeGroupingSettings } from './settings.js';
+import { normalizeDeduplicateTabs, normalizeGroupingSettings } from './settings.js';
 import { canRestyleSnapshot, restyleOwnedGroups } from './appearance.js';
 import { API_CONFIG_KEY, LEGACY_API_KEY, readApiConfig, prepareApiConfig, validateApiConfig, isApiConfigured, isLocalApi, apiPermissionOrigin } from './ai-config.js';
 
@@ -23,6 +23,7 @@ const STORAGE_KEYS = {
   groupingStyle: 'groupingStyle',
   groupingPalette: 'groupingPalette',
   groupingColor: 'groupingColor',
+  deduplicateTabs: 'deduplicateTabs',
   // Set when the service rejects the saved key during organize; cleared whenever a key is saved or cleared.
   keyRejected: 'apiKeyRejected',
 };
@@ -64,19 +65,24 @@ async function currentWindowTabs() {
   return tabs;
 }
 
-async function organizeCurrentWindow({ includeGrouped = false } = {}) {
+async function organizeCurrentWindow({ includeGrouped = false, deduplicateTabs } = {}) {
   const lockToken = await acquireOrganizeLock(chrome.storage.session);
   const startedAt = Date.now();
   try {
     const config = validateApiConfig(readApiConfig(await chrome.storage.local.get([API_CONFIG_KEY, LEGACY_API_KEY])));
     await requireApiPermission(config);
-    const settings = normalizeGroupingSettings(await chrome.storage.local.get([
+    const storedPreferences = await chrome.storage.local.get([
       STORAGE_KEYS.groupingLanguage,
       STORAGE_KEYS.groupingDetail,
       STORAGE_KEYS.groupingStyle,
       STORAGE_KEYS.groupingPalette,
       STORAGE_KEYS.groupingColor,
-    ]));
+      STORAGE_KEYS.deduplicateTabs,
+    ]);
+    const settings = normalizeGroupingSettings(storedPreferences);
+    const shouldDeduplicate = typeof deduplicateTabs === 'boolean'
+      ? deduplicateTabs
+      : normalizeDeduplicateTabs(storedPreferences[STORAGE_KEYS.deduplicateTabs]);
     const initialTabs = await currentWindowTabs();
     const windowId = initialTabs[0].windowId;
     const originalGroupIds = new Set(includeGrouped ? initialTabs.filter(tab =>
@@ -113,6 +119,7 @@ async function organizeCurrentWindow({ includeGrouped = false } = {}) {
       }),
       style: settings.groupingStyle,
       includeGrouped,
+      deduplicateTabs: shouldDeduplicate,
       apply: ({ plan, groups, tabs }) => applyOrganizePlan(chromeApi(), plan, groups, tabs, settings, { includeGrouped, originalGroups }),
     });
     if (!applied.snapshot) return applied;
@@ -195,6 +202,7 @@ async function getStatus() {
     STORAGE_KEYS.groupingStyle,
     STORAGE_KEYS.groupingPalette,
     STORAGE_KEYS.groupingColor,
+    STORAGE_KEYS.deduplicateTabs,
     STORAGE_KEYS.keyRejected,
   ]);
   let snapshot = values[STORAGE_KEYS.snapshot];
@@ -216,6 +224,7 @@ async function getStatus() {
     undoExpiresAt: snapshot?.expiresAt || null,
     isOrganizing: await isOrganizeLocked(chrome.storage.session),
     lastResult: values[STORAGE_KEYS.result] || null,
+    deduplicateTabs: normalizeDeduplicateTabs(values[STORAGE_KEYS.deduplicateTabs]),
     ...normalizeGroupingSettings(values),
   };
 }
@@ -267,9 +276,17 @@ async function handleMessage(message) {
       });
       return getStatus();
     }
+    case 'setDeduplicateTabs': {
+      const deduplicateTabs = normalizeDeduplicateTabs(message.deduplicateTabs);
+      await chrome.storage.local.set({ [STORAGE_KEYS.deduplicateTabs]: deduplicateTabs });
+      return getStatus();
+    }
     case 'organize':
       try {
-        return await organizeCurrentWindow({ includeGrouped: message.includeGrouped === true });
+        return await organizeCurrentWindow({
+          includeGrouped: message.includeGrouped === true,
+          deduplicateTabs: typeof message.deduplicateTabs === 'boolean' ? message.deduplicateTabs : undefined,
+        });
       } catch (error) {
         // A key that worked before can be revoked; send the user back to key entry instead of a dead end.
         if (error instanceof OrganizerError && error.code === 'AI_AUTH') {

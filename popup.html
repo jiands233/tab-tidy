@@ -29,7 +29,10 @@
 
   <section id="ready" hidden>
     <p class="count"><strong id="tabCount">—</strong> <span id="scopeHint">个标签可整理</span></p>
-    <label class="toggle"><input id="includeGrouped" type="checkbox" role="switch"><span>包括已有分组</span></label>
+    <div class="toggles">
+      <label class="toggle"><input id="includeGrouped" type="checkbox" role="switch"><span>包括已有分组</span></label>
+      <label class="toggle"><input id="deduplicateTabs" type="checkbox" role="switch" checked><span>去重标签页</span></label>
+    </div>
     <button class="primary" id="organize" type="button" disabled>整理</button>
   </section>
 

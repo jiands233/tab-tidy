@@ -50,11 +50,21 @@ function preferredTab(left, right) {
   return left.index <= right.index ? left : right;
 }
 
-export function buildOrganizePlan(tabs, { includeGrouped = false } = {}) {
+export function buildOrganizePlan(tabs, { includeGrouped = false, deduplicateTabs = true } = {}) {
   const eligibleTabs = tabs.filter(tab => isEligible(tab, includeGrouped));
   const untouchedTabIds = tabs
     .filter((tab) => !isEligible(tab, includeGrouped) && Number.isInteger(tab?.id))
     .map((tab) => tab.id);
+
+  if (!deduplicateTabs) {
+    const survivors = [...eligibleTabs].sort((left, right) => left.index - right.index);
+    return {
+      aiTabs: survivors.map(toAiTab),
+      duplicateTabIds: [],
+      untouchedTabIds,
+    };
+  }
+
   const survivorsByUrl = new Map();
 
   for (const tab of eligibleTabs) {

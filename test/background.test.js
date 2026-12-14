@@ -6,6 +6,7 @@ let values;
 let permissions;
 let tabQueries;
 let windowTabs = [];
+let tabCalls;
 let fetchCalls;
 let fetchResponse;
 globalThis.fetch = async (url, init) => {
@@ -24,7 +25,22 @@ globalThis.chrome = {
   runtime: { getManifest: () => ({ version: '1.4.0' }), onMessage: { addListener: fn => { listener = fn; } } },
   storage: { local: storage(), session: storage() },
   permissions: { contains: async ({ origins }) => origins.every(origin => permissions.has(origin)) },
-  tabs: { query: async () => { tabQueries++; return windowTabs; } },
+  tabs: {
+    query: async () => { tabQueries++; return windowTabs; },
+    group: async ({ tabIds }) => {
+      tabCalls.push(['group', tabIds]);
+      const groupId = 100 + tabCalls.length;
+      windowTabs = windowTabs.map(tab => tabIds.includes(tab.id) ? { ...tab, groupId } : tab);
+      return groupId;
+    },
+    remove: async tabIds => {
+      tabCalls.push(['remove', tabIds]);
+      windowTabs = windowTabs.filter(tab => !tabIds.includes(tab.id));
+    },
+  },
+  tabGroups: {
+    update: async (groupId, details) => { tabCalls.push(['updateGroup', groupId, details]); },
+  },
   i18n: { getUILanguage: () => 'zh-CN' },
 };
 await import('../src/background.js');
@@ -33,6 +49,7 @@ function reset(initial = {}) {
   permissions = new Set(['https://api.deepseek.com/*']);
   tabQueries = 0;
   windowTabs = [];
+  tabCalls = [];
   fetchCalls = [];
   fetchResponse = { ok: true, status: 200 };
 }
@@ -152,4 +169,62 @@ test('a key rejected while organizing sends the popup back to key entry until a 
   assert.equal(saved.ok, true);
   assert.equal(saved.data.keyRejected, false);
   assert.equal(saved.data.isConfigured, true);
+});
+
+test('deduplicateTabs defaults to true, persists across updates, and is preserved by savePreferences', async () => {
+  reset();
+  assert.equal((await message({ type: 'getStatus' })).data.deduplicateTabs, true);
+
+  const disabled = await message({ type: 'setDeduplicateTabs', deduplicateTabs: false });
+  assert.equal(disabled.ok, true);
+  assert.equal(disabled.data.deduplicateTabs, false);
+  assert.equal(values.deduplicateTabs, false);
+
+  const afterSavePrefs = await message({
+    type: 'savePreferences',
+    groupingLanguage: 'en',
+    groupingDetail: 'balanced',
+    groupingStyle: 'concise',
+    groupingPalette: 'forest',
+    groupingColor: 'blue',
+  });
+  assert.equal(afterSavePrefs.ok, true);
+  assert.equal(afterSavePrefs.data.deduplicateTabs, false);
+  assert.equal(values.deduplicateTabs, false);
+
+  const enabled = await message({ type: 'setDeduplicateTabs', deduplicateTabs: true });
+  assert.equal(enabled.ok, true);
+  assert.equal(enabled.data.deduplicateTabs, true);
+});
+
+test('organize respects persisted deduplicateTabs setting and explicit message override', async () => {
+  const duplicateTabs = [
+    { id: 1, index: 0, windowId: 1, url: 'https://example.com/doc', title: 'Doc', active: true, pinned: false, groupId: -1 },
+    { id: 2, index: 1, windowId: 1, url: 'https://example.com/doc?utm_source=x', title: 'Doc', active: false, pinned: false, groupId: -1 },
+  ];
+  const aiConfig = { provider: 'deepseek', baseUrl: 'https://api.deepseek.com', model: 'deepseek-flash', apiKey: 'good-key' };
+
+  reset({ aiConfig, deduplicateTabs: false });
+  windowTabs = structuredClone(duplicateTabs);
+  fetchResponse = {
+    ok: true,
+    status: 200,
+    json: async () => ({
+      choices: [{ finish_reason: 'stop', message: { content: JSON.stringify({ groups: [{ title: 'Docs', category: 'work', tabIds: [1, 2] }] }) } }],
+    }),
+  };
+  const kept = await message({ type: 'organize' });
+  assert.equal(kept.ok, true);
+  assert.equal(kept.data.groupCount, 1);
+  assert.equal(kept.data.groupedTabCount, 2);
+  assert.equal(kept.data.duplicateCount, 0);
+  assert.equal(tabCalls.some(([op]) => op === 'remove'), false);
+
+  reset({ aiConfig, deduplicateTabs: false });
+  windowTabs = structuredClone(duplicateTabs);
+  const deduped = await message({ type: 'organize', deduplicateTabs: true });
+  assert.equal(deduped.ok, true);
+  assert.equal(deduped.data.groupCount, 0);
+  assert.equal(deduped.data.duplicateCount, 1);
+  assert.deepEqual(tabCalls, [['remove', [2]]]);
 });

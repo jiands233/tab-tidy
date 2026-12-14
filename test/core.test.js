@@ -59,6 +59,19 @@ test('keeps the active tab when normalized URLs are duplicates', () => {
   assert.deepEqual(plan.aiTabs.map((tab) => tab.tabId), [8]);
 });
 
+test('keeps duplicate URLs in index order when deduplicateTabs is disabled', () => {
+  const plan = buildOrganizePlan([
+    { id: 7, index: 2, url: 'https://example.com/?gclid=abc', title: 'Later', active: false, pinned: false, groupId: -1 },
+    { id: 8, index: 0, url: 'https://example.com/', title: 'Active', active: true, pinned: false, groupId: -1 },
+    { id: 9, index: 1, url: 'https://example.com/pinned', title: 'Pinned', active: false, pinned: true, groupId: -1 },
+    { id: 10, index: 3, url: 'https://example.com/', title: 'Grouped', active: false, pinned: false, groupId: 5 },
+  ], { deduplicateTabs: false });
+
+  assert.deepEqual(plan.duplicateTabIds, []);
+  assert.deepEqual(plan.aiTabs.map((tab) => tab.tabId), [8, 7]);
+  assert.deepEqual(plan.untouchedTabIds, [9, 10]);
+});
+
 test('validates model groups against known tab IDs and ignores singleton groups', () => {
   const groups = validateModelGroups(
     {

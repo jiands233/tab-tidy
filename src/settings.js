@@ -2,6 +2,7 @@ export const DEFAULT_GROUPING_LANGUAGE = 'auto';
 export const DEFAULT_GROUPING_DETAIL = 'detailed';
 export const DEFAULT_GROUPING_STYLE = 'icon';
 export const DEFAULT_GROUPING_PALETTE = 'minimal';
+export const DEFAULT_DEDUPLICATE_TABS = true;
 
 export const GROUPING_PALETTES = [
   { value: 'minimal', label: '克制双色 · 灰 + 蓝', colors: ['grey', 'blue'] },
@@ -56,6 +57,10 @@ const detailValues = new Set(GROUPING_DETAILS.map(({ value }) => value));
 const styleValues = new Set(GROUPING_STYLES.map(({ value }) => value));
 const paletteValues = new Set(GROUPING_PALETTES.map(({ value }) => value));
 const colorValues = new Set(GROUPING_COLORS.map(({ value }) => value));
+
+export function normalizeDeduplicateTabs(value) {
+  return typeof value === 'boolean' ? value : DEFAULT_DEDUPLICATE_TABS;
+}
 
 export function normalizeGroupingSettings(values = {}) {
   return {

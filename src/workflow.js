@@ -19,9 +19,17 @@ export function assertTargetsUnchanged(originalTabs, liveTabs, targetIds, { incl
   }
 }
 
-export async function runOrganizeWorkflow({ initialTabs, getLiveTabs, requestGroups, apply, style = 'hierarchical', includeGrouped = false }) {
+export async function runOrganizeWorkflow({
+  initialTabs,
+  getLiveTabs,
+  requestGroups,
+  apply,
+  style = 'hierarchical',
+  includeGrouped = false,
+  deduplicateTabs = true,
+}) {
 
-  const plan = buildOrganizePlan(initialTabs, { includeGrouped });
+  const plan = buildOrganizePlan(initialTabs, { includeGrouped, deduplicateTabs });
   if (plan.aiTabs.length === 0 && plan.duplicateTabIds.length === 0) {
     return { groupCount: 0, groupedTabCount: 0, duplicateCount: 0, snapshot: null, message: includeGrouped ? '当前窗口没有可整理的网页标签。' : '当前窗口没有可整理的未分组网页标签。' };
   }

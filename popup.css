@@ -40,7 +40,8 @@ input[type=password]:focus { border-color: var(--text); outline: none; }
 .count { margin: 0 0 10px; }
 .count strong { font-size: 22px; font-weight: 600; margin-right: 2px; }
 .count span { color: var(--muted); }
-.toggle { align-items: center; cursor: pointer; display: flex; gap: 8px; margin: 0 0 12px; }
+.toggles { display: flex; flex-direction: column; gap: 8px; margin: 0 0 12px; }
+.toggle { align-items: center; cursor: pointer; display: flex; gap: 8px; margin: 0; }
 .toggle input { accent-color: var(--text); margin: 0; }
 .toggle:has(input:disabled) { cursor: default; opacity: .5; }
 
